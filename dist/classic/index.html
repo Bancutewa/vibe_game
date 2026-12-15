@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#100c19">
+  <title>Hầm Than · Đấu trường 3D</title>
+  <link rel="stylesheet" href="./arena-ui.css?v=iron-1">
+  <link rel="preload" as="image" href="./assets/hunter.png">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="crest" viewBox="0 0 60 60"><path fill="currentColor" d="M32 0 27 22 1 30 26 34 29 60 35 35 59 29 35 25ZM12 10 24 16 23 21 18 23ZM48 50 37 43 38 39 43 37Z"/><path fill="#170914" d="m31 19 2 9 10 2-11 2-2 10-2-11-10-1 10-3Z"/></symbol>
+ <symbol id="blade" viewBox="0 0 48 48"><path fill="currentColor" d="M46 2 41 15 20 33 25 40 15 35 9 42 10 44 6 47 1 42 4 38 6 39 13 33 7 22 15 28 32 7ZM19 29 39 9 17 27Z"/></symbol>
+ <symbol id="gun" viewBox="0 0 48 48"><path fill="currentColor" d="m2 9 7 1 2-3h3v3h26V7h3v3h4v9H28l-2 7H16l-3 11 2 2-1 3H1l6-20-6-5H0l3-3Zm15 15h7l1-5h-5l2 4-5-2ZM8 12l-2 5h2l2-5Zm4 0-2 5h2l2-5Z"/></symbol>
+ <symbol id="sound" viewBox="0 0 24 24"><path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2Z"/><g stroke="currentColor" stroke-width="2" fill="none"><path d="M15 8q4 4 0 8M18 5q7 7 0 14"/></g></symbol>
+ <symbol id="quiet" viewBox="0 0 24 24"><path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2Z"/><path stroke="currentColor" stroke-width="2" d="m16 9 6 6m0-6-6 6"/></symbol>
+ <symbol id="swap" viewBox="0 0 24 24"><path fill="currentColor" d="M2 7h14l-2-5 9 7-2 1H2Zm20 10H8l2 5-9-7 2-1h19Z"/></symbol>
+</svg>
+<main id="stage" data-mode="title">
+  <canvas id="arena" tabindex="-1" aria-label="Đấu trường Hầm Than"></canvas>
+  <img id="cover" alt="" src="./assets/hunter.png">
+  <div id="wash"></div>
+  <div id="menu">
+    <div class="mast"><svg><use href="#crest"/></svg> <span>HELIAC</span><small>ĐẤU TRƯỜNG 3D</small></div>
+    <div class="menu-copy">
+      <h1>HẦM<br><em>THAN</em></h1>
+      <div class="edition">KIẾM <span>×</span> SÚNG</div>
+      <div class="launch">
+        <div id="chapter"><span id="number"></span> <b id="chapterName"></b></div>
+        <button id="go" class="primary" disabled><span>Chơi ngay</span> <kbd>Enter</kbd></button>
+        <div class="choices">
+          <button id="pick">Chọn màn</button>
+          <button id="train">Luyện combo</button>
+        </div>
+      </div>
+    </div>
+    <div id="caption"><svg><use href="#blade"/></svg> Kiếm Helios <i></i><svg><use href="#gun"/></svg> Súng Vesper</div>
+    <div class="menu-foot"><a href="../index.html">Về bản 2D</a><a href="../thien-lo.html">Thiên Lô</a></div>
+  </div>
+  <div class="toolbar">
+    <button id="help">Cách chơi</button>
+    <button id="mute" aria-label="Bật nhạc" title="Bật nhạc"><svg><use href="#quiet"/></svg></button>
+    <button id="pause" title="Tạm dừng (Esc)" aria-label="Tạm dừng" hidden>Ⅱ</button>
+  </div>
+  <div id="hud" hidden>
+    <div id="hurt"></div>
+    <div id="health">
+      <div><strong>HELIAC</strong><b id="hp"></b></div>
+      <div class="meter life"><i id="hpBar"></i></div>
+      <div class="meter dash"><i id="dashBar"></i></div>
+    </div>
+    <div id="status">
+      <b id="mission"></b><span id="wave"></span>
+      <div id="boss" hidden><span id="bossName"></span><div class="meter"><i id="bossBar"></i></div></div>
+    </div>
+    <div id="style"><b id="rank"></b><div class="meter"><i id="styleBar"></i></div><strong id="hits"></strong></div>
+    <div id="notice" role="status"></div>
+    <div id="lesson" hidden><strong>Combo trên không</strong><span id="sequence"></span></div>
+    <div id="loadout">
+      <svg id="icon"><use href="#blade"/></svg>
+      <div><b id="weapon"></b><div class="meter"><i id="chargeBar"></i></div><span id="power"></span></div>
+      <div class="next"><kbd>Q</kbd><svg><use href="#gun"/></svg><span id="nextWeapon"></span></div>
+    </div>
+    <div id="shortcuts">
+      <span><kbd>WASD</kbd> Di chuyển</span><span><kbd>Space</kbd> Nhảy</span>
+      <span><kbd>Shift</kbd> Lướt</span><span><kbd>J</kbd> <b id="quick"></b></span>
+      <span><kbd>F</kbd> <b id="skill"></b></span>
+    </div>
+    <div id="touch" aria-label="Điều khiển cảm ứng">
+      <div id="stick" aria-label="Di chuyển"><i></i></div>
+      <div id="touchActions">
+        <button data-action="swap"><svg><use href="#swap"/></svg>Đổi</button>
+        <button data-action="dash">Lướt</button>
+        <button data-action="jump">Nhảy</button>
+        <button data-action="special">Hất</button>
+        <button data-action="attack"><svg><use href="#blade"/></svg><span>Chém</span></button>
+      </div>
+    </div>
+  </div>
+  <div id="fallback" hidden>3D tiết kiệm · Không có WebGL</div>
+  <div id="shade" hidden>
+    <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+      <div class="kicker" id="eyebrow"></div>
+      <h2 id="heading"></h2>
+      <p id="message"></p>
+      <div id="guide" hidden>
+        <div class="pairs">
+          <p><svg><use href="#blade"/></svg><b>Kiếm Helios</b><br><kbd>J</kbd> Chém liên hoàn<br><kbd>F</kbd> Hất tung, bổ khi ở trên không</p>
+          <p><svg><use href="#gun"/></svg><b>Súng Vesper</b><br><kbd>J</kbd> Bắn liên tiếp<br><kbd>F</kbd> Giữ để tụ lực, thả để bắn</p>
+        </div>
+        <p id="keyboardHelp"><kbd>WASD</kbd> Di chuyển · <kbd>Space</kbd> Nhảy · <kbd>Shift</kbd> Lướt né · <kbd>Q</kbd> Đổi vũ khí · <kbd>Esc</kbd> Tạm dừng</p>
+        <p id="touchHelp" hidden>Kéo cần bên trái để di chuyển. Chạm Đổi để chuyển vũ khí. Giữ nút Chém hoặc Bắn để nối ba đòn. Bấm Ⅱ để tạm dừng.</p>
+        <p id="comboTip"></p>
+      </div>
+      <div id="mapButtons" hidden></div>
+      <div id="audioSettings"><label for="volume">Âm lượng</label><input type="range" id="volume" min="0" max="100" value="62"><output id="percent" for="volume">62%</output></div>
+      <div id="actions"></div>
+    </section>
+  </div>
+  <noscript>Hãy bật JavaScript để chơi Hầm Than.</noscript>
+</main>
+<script src="./arena-core.js"></script>
+<script src="./arena-audio.js"></script>
+<script type="module" src="./arena-main.js"></script>
+</body>
+</html>

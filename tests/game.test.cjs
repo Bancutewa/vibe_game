@@ -1,0 +1,45 @@
+const assert=require('node:assert/strict'), vm=require('node:vm'), fs=require('node:fs');
+function tree(){
+ const listeners={},elements={};
+ const proxy=new Proxy({}, {get(t,k){return t[k] ?? (()=>{})}});
+ const element=()=>({getContext:()=>proxy,hidden:false,style:{},dataset:{},classList:{add(){},toggle(){}},textContent:'',innerHTML:'',value:0,setAttribute(){},replaceChildren(){},addEventListener(){},append(){},focus(){},click(){this.onclick?.()}});
+ const box={console,window:{},document:{getElementById:id=>elements[id]??=element(),querySelectorAll:()=>[],querySelector:element,createElement:element},localStorage:{getItem:()=>null,setItem(){}},requestAnimationFrame(){},addEventListener:(id,f)=>listeners[id]=f};
+ vm.createContext(box);for(const script of ['campaign','game'])vm.runInContext(fs.readFileSync('dist/'+script+'.js','utf8'),box);return {run:js=>vm.runInContext(js,box),elements,listeners}
+}
+const {run,elements}=tree();
+const a=(code,x)=>assert.equal(run(code),x,code);
+a('state','title');a('rooms.length',8);a('new Set(rooms.map(r=>r.theme)).size',8);
+a('start();state','play');a('P.hp',6);
+a('press("k");tick(1/120);P.vy<0&&!P.ground',true);
+a('for(let i=0;i<12;i++)tick(1/120);taps.add("plunge");tick(1/120);P.plunge&&P.pose==="fall"&&special.length===0',true);
+a('enemies[0].x=P.x+9;enemies[0].mode="seek";tick(1/120);for(let i=0;i<15&&!P.ground;i++)tick(1/120);P.ground&&!P.plunge&&P.pose==="land"&&special.filter(v=>v.kind==="land").length===1',true);
+a('enemies[0].hp',2);
+a('start();taps.add("l");tick(1/120);hurt(P.x+3);P.hp===6&&special[0].kind==="dash"',true);
+a('start();enemies[0].x=P.x+21;taps.add("j");tick(1/120);enemies[0].hp===3&&special[0].kind==="slash"',true);
+a('for(let i=0;i<31;i++)tick(1/120);enemies[0].hp',3);
+a('taps.add("j");tick(1/120);P.pose','cross');
+a('for(let i=0;i<31;i++)tick(1/120);taps.add("j");tick(1/120);P.pose','heavy');
+a('start();taps.add("f");tick(1/120);P.pending.k==="f"&&P.focus<=85',true);
+a('for(let i=0;i<12;i++)tick(1/120);bolts.length',1);
+a('for(let i=0;i<67;i++)tick(1/120);enemies[0].hp',2);
+a('P.focus=0;P.spellCd=0;taps.add("f");tick(1/120);P.pending===null&&toast.includes("Thiếu")',true);
+a('start();taps.add("q");tick(1/120);for(let i=0;i<12;i++)tick(1/120);bolts.length',3);
+a('bolts.some(z=>z.vy<0)&&bolts.some(z=>z.vy>0)',true);
+a('start();enter(3,6);let shield=enemies.find(e=>e.type==="shield");shield.x=P.x+27;hitEnemy(shield,2,1,"ember");shield.hp',6);
+a('taps.add("e");tick(1/120);for(let i=0;i<18;i++)tick(1/120);shield.hp===3&&shield.stun>0',true);
+a('start();taps.add("r");tick(1/120);P.pending===null&&P.fury===0',true);
+a('P.fury=100;enemies[0].x=P.x+75;taps.add("r");tick(1/120);for(let i=0;i<32;i++)tick(1/120);enemies[0].hp<=0&&P.fury===0&&special.some(z=>z.kind==="meteor")',true);
+a('start();enter(5,6);P.x=hazards[0].x+3;tick(1/120);P.hp',5);
+a('start();P.x=450;tick(1/120);room',0);
+a('for(let i=0;i<7;i++){enemies.forEach(e=>e.hp=0);P.x=450;tick(1/120)}room',7);
+a('checkpoint',6);
+a('P.hp=1;hurt(P.x+2);state','dead');
+a('retry();state==="play"&&room===6&&P.hp===6&&continued',true);
+a('P.x=450;enemies.forEach(e=>e.hp=0);tick(1/120);room',7);
+a('P.x=450;enemies.forEach(e=>e.hp=0);tick(1/120);state','win');
+a('best',0);
+a('start();enterStudio();state','studio');
+assert.equal(elements.moveguide.hidden,false);
+a('leaveStudio();state','pause');
+a('start();room',0);
+console.log('Passed: movement, 3-hit combo, dash, plunge, F/Q/E/R, focus/ultimate, shields, hazards, 8-room progression, checkpoint, studio and pause.');

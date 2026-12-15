@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1016">
+  <title>Diệt Quỷ: Huyết Ấn</title>
+  <meta name="description" content="Hành động anime đi cảnh ngang. Nối combo mặt đất và trên không, đổi bốn vũ khí và tung tuyệt kỹ của Heliac.">
+  <link rel="stylesheet" href="./arena-ui.css?v=huyetan-1">
+  <link rel="preload" as="image" href="./assets/hunter.png?v=side-1">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="crest" viewBox="0 0 60 60"><path fill="currentColor" d="M32 0 27 22 1 30 26 34 29 60 35 35 59 29 35 25ZM12 10 24 16 23 21 18 23ZM48 50 37 43 38 39 43 37Z"/><path fill="#170914" d="m31 19 2 9 10 2-11 2-2 10-2-11-10-1 10-3Z"/></symbol>
+ <symbol id="blade" viewBox="0 0 48 48"><path fill="currentColor" d="M46 2 41 15 20 33 25 40 15 35 9 42 10 44 6 47 1 42 4 38 6 39 13 33 7 22 15 28 32 7ZM19 29 39 9 17 27Z"/></symbol>
+ <symbol id="gun" viewBox="0 0 48 48"><path fill="currentColor" d="m2 9 7 1 2-3h3v3h26V7h3v3h4v9H28l-2 7H16l-3 11 2 2-1 3H1l6-20-6-5H0l3-3Zm15 15h7l1-5h-5l2 4-5-2ZM8 12l-2 5h2l2-5Zm4 0-2 5h2l2-5Z"/></symbol>
+ <symbol id="chain" viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="4" d="M12 34c-2-3-6 0-8 3-1 2-1 5 1 6s5 2 8-2l2-3M26 20c-2-2-5-1-7 1l-5 5c-6 6 1 13 7 7l4-4c3-3 4-6 1-9ZM9 38l9-9m4-4 9-9"/><path fill="currentColor" d="M23 11 44 3 39 19 26 24 35 12 24 17Z"/></symbol>
+ <symbol id="fist" viewBox="0 0 48 48"><path fill="currentColor" d="M4 12 10 10 12 21 6 22ZM12 8 19 6 21 20 14 21ZM21 5 28 5 30 18 23 19ZM30 7 37 8 38 17 32 18ZM6 25 22 22 26 27 37 19 44 21 32 35 14 38ZM14 40 33 37 32 43 16 46Z"/></symbol>
+ <symbol id="sound" viewBox="0 0 24 24"><path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2Z"/><g stroke="currentColor" stroke-width="2" fill="none"><path d="M15 8q4 4 0 8M18 5q7 7 0 14"/></g></symbol>
+ <symbol id="quiet" viewBox="0 0 24 24"><path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2Z"/><path stroke="currentColor" stroke-width="2" d="m16 9 6 6m0-6-6 6"/></symbol>
+
+</svg>
+<main id="stage" data-mode="title">
+  <canvas id="arena" tabindex="-1" aria-label="Diệt Quỷ: Huyết Ấn · Hành động đi cảnh ngang"></canvas>
+  <img id="cover" alt="" src="./assets/hunter.png?v=side-1">
+  <div id="wash"></div>
+  <div id="menu">
+    <div class="mast"><svg><use href="#crest"/></svg> <span>HELIAC</span><i></i><small>HÀNH ĐỘNG 2D</small></div>
+    <div class="menu-copy">
+      <div class="edition">BIÊN NIÊN SỬ DIỆT QUỶ</div>
+      <h1>DIỆT QUỶ</h1>
+      <div class="subtitle">HUYẾT ẤN</div>
+      <p class="lede">Huyết ấn đã vỡ. Bầy quỷ tràn qua cổng.<br>Đổi vũ khí, nối chiêu và tiến vào lòng lò.</p>
+      <div class="launch">
+        <div id="chapter"><span id="number"></span> <b id="chapterName"></b></div>
+        <div id="chapterTrack" aria-hidden="true"></div>
+        <button id="go" class="primary" disabled><span>Chơi ngay</span> <kbd>Enter</kbd></button>
+        <div class="choices">
+          <button id="pick">Chọn màn</button>
+          <button id="train">Luyện combo</button>
+        </div>
+        <button id="hunt" hidden><span>Khế ước săn quỷ</span><small>1 mạng · 4 ải</small></button>
+      </div>
+    </div>
+    <div id="caption"><span><svg><use href="#blade"/></svg> Kiếm</span><i></i><span><svg><use href="#gun"/></svg> Súng</span><i></i><span><svg><use href="#chain"/></svg> Xích</span><i></i><span><svg><use href="#fist"/></svg> Găng</span></div>
+    <div class="menu-foot"><a href="./classic/index.html">Đấu trường 3D</a><a href="./thien-lo.html">Thiên Lô</a><a id="controlLink" href="?controls=classic">Phím cũ</a></div>
+  </div>
+  <div class="toolbar">
+    <button id="help">Cách chơi</button>
+    <button id="mute" aria-label="Bật âm thanh" title="Bật âm thanh"><svg><use href="#quiet"/></svg></button>
+    <button id="pause" title="Tạm dừng (Esc)" aria-label="Tạm dừng" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+  </div>
+  <div id="hud" hidden>
+    <div id="hurt"></div>
+    <div id="status">
+      <b id="mission"></b><span id="wave"></span>
+      <div id="route" aria-hidden="true" hidden><i id="routeTravel"></i><i id="routeGate" hidden></i><i id="routePlayer"></i></div>
+      <div id="boss" hidden><span id="bossName"></span><div class="meter"><i id="bossBar"></i></div></div>
+    </div>
+    <div id="manaHUD" class="vital" aria-label="Ma lực" hidden>
+      <span class="hudLabel">MA LỰC · I</span><b id="manaValue">100</b>
+      <div class="vitalBar"><i id="manaBar"></i></div>
+    </div>
+    <div id="style"><span class="hudLabel">PHONG CÁCH</span><b id="rank"></b><div class="meter"><i id="styleBar"></i></div><strong id="hits"></strong></div>
+    <div id="notice" role="status"></div>
+    <div id="lesson" hidden>
+      <strong id="lessonTitle">Combo mặt đất</strong><span id="sequence"></span>
+      <div id="motionLab">
+        <div><kbd id="quarterKeys">↓ → + J</kbd><b id="quarterSkill"></b></div>
+        <div><kbd id="rushKeys">→ → + J</kbd><b id="rushSkill"></b></div>
+        <div><kbd id="reverseKeys">↓ ← + J</kbd><b id="reverseSkill"></b></div>
+        <div><kbd id="signatureKeys">↓ → + K</kbd><b id="signatureSkill"></b></div>
+        <small id="motionFacing">Hướng nhìn → · K cần 100 ấn lực</small>
+        <span id="motionHistory" aria-label="Các phím vừa nhập"></span>
+      </div>
+    </div>
+    <div id="advancedToast" hidden><span id="moveInput"></span><b id="moveName"></b></div>
+    <div id="motionToast" role="status" aria-live="polite" hidden><span id="motionInput"></span><b id="motionName"></b></div>
+    <div id="health" class="vital" aria-label="Máu">
+      <span class="hudLabel">SINH LỰC</span><b id="hp"></b>
+      <div class="vitalBar"><i id="hpBar"></i></div>
+    </div>
+    <div id="reliquary">
+      <div id="loadout">
+      <svg id="icon"><use href="#blade"/></svg>
+      <div><b id="weapon"></b><div class="meter"><i id="chargeBar"></i></div><span id="power"></span></div>
+      <div class="next">
+        <div id="swapPair"><kbd>Q</kbd><svg><use href="#gun"/></svg><span id="nextWeapon"></span></div>
+        <div id="cyclePair"><kbd>T</kbd><svg><use href="#chain"/></svg><span id="nextCycle"></span></div>
+      </div>
+        <div class="meter dash"><i id="dashBar"></i></div>
+      </div>
+      <div id="sigil" class="vital" aria-label="Ấn lực">
+        <span class="hudLabel"><svg aria-hidden="true"><use href="#crest"/></svg> ẤN LỰC</span><b id="sigilValue"></b>
+        <div class="vitalBar"><i id="sigilBar"></i></div>
+      </div>
+    </div>
+    <div id="shortcuts">
+      <span><kbd>A D</kbd> Chạy</span><span><kbd id="jumpHint">Space</kbd> <span id="jumpLabel">Nhảy</span></span><span><kbd>S</kbd> Xuống bệ</span>
+      <span><kbd id="dashHint">Shift</kbd> Lướt</span></div>
+    <div id="attackKeys"><span><kbd>J</kbd> <b id="quick"></b></span>
+      <span><kbd id="basicHint">F</kbd> <b id="skill"></b></span>
+      <span id="manaHint" hidden><kbd>I</kbd> <b>Phép · Ma lực</b></span>
+      <span id="fusionHint" hidden><kbd>O</kbd> <b>Phối vũ khí</b></span>
+      <span><kbd id="sigilKeys">↓ → + K</kbd> <b id="sigilName"></b></span>
+    </div>
+    <div id="touch" aria-label="Điều khiển cảm ứng">
+      <div id="stick" aria-label="Kéo trái hoặc phải để chạy, kéo xuống để rời bệ"><i></i></div>
+      <button data-action="up" id="upTouch" hidden aria-label="Hướng lên">↑</button>
+      <div id="touchActions">
+        <button data-action="swap" id="swapTouch"><svg><use href="#gun"/></svg><span>Súng</span></button>
+        <button data-action="cycle" id="cycleTouch"><svg><use href="#chain"/></svg><span>Xích</span></button>
+        <button data-action="dash">Lướt</button>
+        <button data-action="jump">Nhảy</button>
+        <button data-action="signature" id="sigilTouch" aria-label="K · Tuyệt kỹ"><svg><use href="#crest"/></svg><span>K</span></button>
+        <button data-action="special">Hất</button>
+        <button data-action="basic" id="basicTouch" hidden>U</button>
+        <button data-action="mana" id="manaTouch" hidden>I</button>
+        <button data-action="fusion" id="fusionTouch" hidden>O</button>
+        <button data-action="attack"><svg><use href="#blade"/></svg><span>Chém</span></button>
+      </div>
+    </div>
+  </div>
+  <div id="fallback" hidden>Chế độ tiết kiệm · Không có WebGL</div>
+  <div id="shade" hidden>
+    <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+      <header class="panelHead">
+        <div class="kicker" id="eyebrow"></div>
+        <h2 id="heading"></h2>
+      </header>
+      <div id="panelBody" tabindex="-1">
+      <p id="message"></p>
+      <dl id="debrief" hidden>
+        <div><dt>Hạng cao nhất</dt><dd id="bestRank"></dd></div>
+        <div><dt>Chuỗi đòn</dt><dd id="bestCombo"></dd></div>
+        <div><dt>Mục tiêu hạ</dt><dd id="bestKills"></dd></div>
+      </dl>
+      <div id="guide" hidden>
+        <nav class="guideJump" aria-label="Mục hướng dẫn">
+          <button type="button" id="jumpWeapons">Vũ khí</button>
+          <button type="button" id="jumpAdvanced" hidden>Phím mới</button>
+          <button type="button" id="jumpMoves">16 chiêu</button>
+          <button type="button" id="jumpAudio">Âm thanh</button>
+        </nav>
+        <section id="advancedGuide" hidden>
+          <h3 id="advancedTitle" tabindex="-1">Sáu nút chiến đấu</h3>
+          <p><kbd>A D</kbd> Chạy · <kbd>W S</kbd> Hướng lên/xuống · <kbd>Q T</kbd> Đổi vũ khí · <kbd>1–4</kbd> Chọn thẳng · <kbd>Esc</kbd> Dừng</p>
+          <ul class="combatKeys">
+            <li><kbd>J</kbd><span><b>Đánh thường</b><br>4 đòn dưới đất hoặc 3 đòn trên không.</span></li>
+            <li><kbd>K</kbd><span><b>Nhảy đúp</b><br>Bấm lần hai khi đang trên không.</span></li>
+            <li><kbd>L</kbd><span><b>Lướt né</b><br>Bấm đúng lúc để ngắt hồi đòn.</span></li>
+            <li><kbd>U</kbd><span><b>Kỹ năng cơ bản</b><br>Không tốn ma lực.</span></li>
+            <li><kbd>I</kbd><span><b>Phép thuật</b><br>Tốn ma lực, thay đổi theo hướng.</span></li>
+            <li><kbd>O</kbd><span><b>Phối vũ khí</b><br>Hiệu ứng thay đổi theo vũ khí.</span></li>
+          </ul>
+          <p>Giữ <kbd>W</kbd> hoặc <kbd>S</kbd> cùng <kbd>J</kbd>, <kbd>U</kbd>, <kbd>I</kbd>, <kbd>O</kbd> để đổi chiêu. Trên màn cảm ứng, giữ nút ↑ hoặc kéo cần xuống.</p>
+          <p class="groundExample"><b>Bắt đầu dưới đất:</b> <kbd>J</kbd> <kbd>J</kbd> <kbd>U</kbd> <kbd>I</kbd>. Muốn hất lên: <kbd>W + J</kbd> rồi <kbd>K</kbd> để đuổi theo.</p>
+          <details class="moveIndex"><summary>Tra chiêu U, I và O</summary><ul id="advancedMoves"></ul></details>
+        </section>
+        <h3 id="weaponsTitle" tabindex="-1">Vũ khí và đòn riêng</h3>
+        <div class="pairs">
+          <p><svg><use href="#blade"/></svg><b>Kiếm Helios</b><kbd>1</kbd><br>Chém liên hoàn<br><kbd>F</kbd> Hất tung hoặc bổ từ trên cao</p>
+          <p><svg><use href="#gun"/></svg><b>Súng Vesper</b><kbd>2</kbd><br>Bắn liên tiếp<br><kbd>F</kbd> Giữ để tụ lực, thả để bắn</p>
+          <p><svg><use href="#chain"/></svg><b>Lưỡi Xích</b><kbd>3</kbd><br>Quật xích tầm xa<br><kbd>F</kbd> Kéo địch nhẹ về gần</p>
+          <p><svg><use href="#fist"/></svg><b>Găng Xung Kích</b><kbd>4</kbd><br>Đấm liên hoàn<br><kbd>F</kbd> Phá khiên bằng sóng xung kích</p>
+        </div>
+        <h3 id="legacyMovement">Di chuyển và đổi vũ khí</h3>
+        <p id="keyboardHelp"><kbd>A D</kbd> hoặc <kbd>← →</kbd> Chạy · <kbd>Space</kbd> Nhảy · <kbd>S ↓</kbd> Rời bệ · <kbd>Shift</kbd> Lướt né · <kbd>Esc</kbd> Dừng<br><kbd>Q</kbd> Kiếm ↔ Súng · <kbd>T</kbd> Xích ↔ Găng · <kbd>1–4</kbd> Chọn thẳng vũ khí</p>
+        <p id="touchHelp" hidden>Kéo cần trái hoặc phải để chạy, kéo xuống để rời bệ. Hai nút đổi vũ khí hiển thị món bạn sẽ chuyển sang: Kiếm ↔ Súng và Xích ↔ Găng.</p>
+        <section id="motionGuide" aria-labelledby="motionGuideHeading">
+          <h3 id="motionGuideHeading" tabindex="-1">16 chiêu theo hướng</h3>
+          <p id="motionHelp"></p>
+          <ul id="motionMoves"></ul>
+          <p id="motionMeterNote">Ấn lực tăng khi đánh trúng địch. Tuyệt kỹ K tiêu hao 100 điểm. Trong phòng luyện, ấn lực tự đầy lại.</p>
+        </section>
+        <p id="comboTip"></p>
+        <p>Nhảy lên bệ để nhặt than hồng: hồi 1 máu hoặc cộng 8 điểm phong cách nếu đã đầy máu. Dọn hết địch rồi đi sang phải qua cổng.</p>
+      </div>
+      <div id="mapButtons" hidden></div>
+      <div id="boonButtons" hidden></div>
+      <section id="audioSettings" aria-labelledby="audioTitle">
+        <h3 id="audioTitle" tabindex="-1">Âm thanh</h3>
+        <div><label for="volume">Âm lượng chung</label><input type="range" id="volume" min="0" max="100" value="62"><output id="percent" for="volume">62%</output></div>
+        <div><label for="musicVolume">Nhạc nền</label><input type="range" id="musicVolume" min="0" max="100" value="100"><output id="musicPercent" for="musicVolume">100%</output></div>
+        <div><label for="effectVolume">Hiệu ứng âm thanh</label><input type="range" id="effectVolume" min="0" max="100" value="100"><output id="effectPercent" for="effectVolume">100%</output></div>
+      </section>
+      </div>
+      <footer id="actions"></footer>
+    </section>
+  </div>
+  <noscript>Hãy bật JavaScript để chơi Hầm Than.</noscript>
+</main>
+<script src="./arena-core.js?v=huyetan-1"></script>
+<script src="./hunt-run.js?v=huyetan-1"></script>
+<script src="./arena-audio.js?v=huyetan-1"></script>
+<script type="module" src="./arena-main.js?v=huyetan-1"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "vibe_game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Diệt Quỷ: Huyết Ấn — game hành động anime đi cảnh ngang",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node tools/serve.cjs", "dev": "node tools/serve.cjs", "test": "node --test" }
+}

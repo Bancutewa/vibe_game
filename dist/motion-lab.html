@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="theme-color" content="#101820">
+ <title>Xưởng chuyển động · Diệt Quỷ: Huyết Ấn</title>
+ <link rel="stylesheet" href="./motion-lab.css?v=huyetan-6">
+</head>
+<body>
+<main>
+ <header class="top"><a href="./">Về trò chơi</a><small>DIỆT QUỶ · HUYẾT ẤN</small></header>
+ <div class="intro"><h1>Xưởng chuyển động</h1><p>Xem Heliac đặt chân, lấy đà và nối chiêu ở từng vũ khí. Kéo thanh thời gian để soi đúng khoảnh khắc tung chiêu, mặc định không có hiệu ứng.</p></div>
+ <div class="loadout" id="loadout" aria-label="Vũ khí xem chuyển động">
+   <button data-kit="sword" aria-pressed="true">Kiếm</button><button data-kit="gun" aria-pressed="false">Súng</button>
+   <button data-kit="chain" aria-pressed="false">Xích</button><button data-kit="fist" aria-pressed="false">Găng</button>
+   <span id="recipe"></span>
+ </div>
+ <section class="screen" aria-label="Mẫu hoạt ảnh Heliac">
+  <canvas id="actor" aria-label="Hoạt ảnh mẫu của Heliac"></canvas>
+  <div class="caption"><strong id="phase">Chuẩn bị</strong><span id="variant">Bản mới</span></div>
+  <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+ </section>
+ <label class="scrub" for="scrub">Mốc hoạt ảnh <input id="scrub" type="range" min="0" max="168" value="0" step="1" disabled><output id="time" for="scrub">0,00 s</output></label>
+ <div class="controls" aria-label="Điều khiển xem mẫu">
+  <button id="play" class="primary" disabled>Tạm dừng</button><button id="restart" disabled>Xem lại</button>
+  <button id="step" disabled>Tiến 1 khung</button>
+  <button id="slow" aria-pressed="false" disabled>Chậm 0,55×</button>
+  <button id="fx" aria-pressed="false" disabled>Hiệu ứng</button>
+  <button id="volume" aria-pressed="true" aria-label="Hiệu ứng khối 3D" disabled>Khối 3D</button><button id="compare" aria-pressed="false" disabled>So với bản cũ</button>
+ </div>
+ <p id="help" role="status">Đang tải Heliac…</p>
+</main>
+<script src="./arena-core.js?v=depth-1"></script>
+<script type="module" src="./motion-lab.js?v=depth-1"></script>
+</body>
+</html>

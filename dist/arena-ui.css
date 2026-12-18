@@ -78,7 +78,7 @@ h1 em{font-style:normal;color:#eab780}
 #caption span:nth-of-type(2) svg,.pairs p:nth-child(2) svg{color:var(--cyan)}
 #caption span:nth-of-type(3) svg,.pairs p:nth-child(3) svg{color:var(--violet)}
 #caption span:nth-of-type(4) svg,.pairs p:nth-child(4) svg{color:var(--rose)}
-.menu-foot{left:var(--edge)}
+.menu-foot{left:var(--edge);flex-wrap:wrap;row-gap:0}
 .menu-foot a{color:var(--muted);text-decoration-color:#79848d;text-underline-offset:4px;padding:7px 0}
 .menu-foot a:hover{color:var(--hot)}
 #fallback{position:absolute;right:var(--edge);top:calc(var(--top) + 50px);color:var(--muted);font-size:.72rem;pointer-events:none;background:#101820dd;padding:.15rem .45rem;border-radius:var(--r)}
@@ -93,9 +93,15 @@ h1 em{font-style:normal;color:#eab780}
 #status{text-align:center;top:var(--top);width:min(40%,28rem)}
 #mission,#wave,#bossName{display:block}
 #mission{font-family:var(--serif);font-size:clamp(1.03rem,1.65vw,1.38rem);letter-spacing:.012em}
-#wave{color:var(--gold);font-size:.81rem;margin-top:.24rem}
+.encounter-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.15rem .48rem;margin-top:.23rem}
+#wave,#packInfo{font-size:.81rem;line-height:1.22}
+#wave{color:var(--gold)}
+#packInfo{color:#f5ebe0;border-left:1px solid #c0926c73;padding-left:.48rem}
+#packInfo[data-state=gate]{color:var(--cyan)}
+#packInfo[data-state=ready]{color:var(--gold)}
 #route{position:relative;height:3px;width:60%;max-width:12rem;margin:.55rem auto;background:#5a6572}
 #routeTravel{position:absolute;inset:0;background:#c0926c;transform-origin:left}
+#routeView{position:absolute;top:-2px;height:7px;border-block:1px solid #b1d6dfb0;background:#bddfea2b;border-radius:2px}
 #routePlayer,#routeGate{position:absolute;top:50%;width:7px;height:7px;transform:translate(-50%,-50%) rotate(45deg);background:var(--gold)}
 #routeGate{background:var(--cyan)}
 #boss{width:min(100%,19rem);margin:.75rem auto 0}
@@ -263,6 +269,7 @@ h2{font:700 clamp(1.85rem,4vw,3rem)/1.05 var(--serif);letter-spacing:-.035em}
   #stage[data-scene=fight] #wash{background:none}
   #health{width:min(55%,14rem);padding:.53rem .66rem}
   #status{left:var(--edge);top:calc(var(--top) + 59px);width:66%;text-align:left;transform:none}
+  .encounter-line{justify-content:flex-start}
   #route{margin-left:0}
   #style{top:calc(var(--top) + 57px);width:25%}
   #style .hudLabel{font-size:.6rem}
@@ -431,3 +438,15 @@ h2{font:700 clamp(1.85rem,4vw,3rem)/1.05 var(--serif);letter-spacing:-.035em}
 @media(pointer:coarse),(max-width:740px){
   #touch button[data-action=up]{left:calc(max(3.5vw,env(safe-area-inset-left)) + .5 * var(--unit));bottom:calc(var(--margin) + 2.42 * var(--unit))}
 }
+
+/* The move index describes complete weapon kits, not a shared spell list. */
+#advancedMoves li{border-top:2px solid var(--kit,var(--line));align-content:start}
+#advancedMoves li[data-arts="sword"]{--kit:#65eaff}
+#advancedMoves li[data-arts="gun"]{--kit:#ffbc71}
+#advancedMoves li[data-arts="chain"]{--kit:#c794ff}
+#advancedMoves li[data-arts="fist"]{--kit:#ff8766}
+#advancedMoves li>b{color:var(--kit,var(--hot))}
+#advancedMoves li>div{grid-template-columns:3.65rem minmax(0,1fr)}
+#advancedMoves li>p{margin:0;line-height:1.42}
+#advancedMoves li>strong{margin-top:.38rem;padding-top:.42rem;border-top:1px solid var(--line);line-height:1.52}
+#advancedToast[data-linked="yes"] #moveInput{box-shadow:inset 0 -2px #95f4df}

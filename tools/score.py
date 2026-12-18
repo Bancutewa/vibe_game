@@ -367,4 +367,7 @@ def make_sprite():
  (ROOT/'cues.json').write_text(json.dumps(cues,separators=(',',':')))
  print(cues)
 
-if __name__=='__main__':make_sprite()
+if __name__=='__main__':
+ from anime_cues import extend
+ make_sprite()
+ extend(ROOT)

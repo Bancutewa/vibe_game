@@ -92,7 +92,7 @@
  function loadEffects(){
   if(loading||cueBuffer)return;
   loading=true;
-  const v='?v=seal-4';
+  const v='?v=seal-5';
   Promise.all([getTrack('cues.wav'+v),read('cues.json'+v).then(r=>r.json())]).then(([b,c])=>{
    if(!b)return;
    cueBuffer=b;cues=c;syncAir();
@@ -104,6 +104,7 @@
  const layers={slash:'arc',shot:'rail',chain:'reap',fist:'quake'};
  const special={launch:'arc',pull:'reap',burst:'quake',slam:'quake',charge:'rail'};
  const levels={contact:.74,airHop:.93,denied:.66,cancel:.81,lift:.77,sweep:.78,impact:.62,clear:1,spawn:.64,step:.61,hop:.69,land:.73,gate:.9,charge:.57,warning:.69,ember:.68};
+ const animeSchool={mana:'beam',manaUp:'pillar',manaDown:'vortex'};
  const fixed=new Set(['clear','loss','warning','charge','swap','gate','focus','ready','ui']);
  function voice(kind,vol,rate,pan,delay=0){
   // Reserve three voices for warning / hurt / end signals in dense fights.
@@ -125,6 +126,19 @@
   if(!cueBuffer||!cues){
    if(pending.length>=8)pending.shift();
    pending.push([kind,meta,now]);return;
+  }
+  const family=!meta.hostile&&meta.skill==='mana'&&animeSchool[meta.advanced];
+  if(family&&(kind==='sigil'||['charge','shot','launch','burst'].includes(kind))){
+   const charging=kind==='sigil';
+   const key='anime_'+(charging?'charge_':'release_')+family;
+   if(cues[key]){
+    if(now-(recent.get(key)??-100)<.040)return;
+    recent.set(key,now);
+    const beat=charging?0:Math.max(1,meta.beat||1);
+    const pan=Number.isFinite(meta.pan)?Math.max(-1,Math.min(1,meta.pan))*.78:0;
+    voice(key,charging?.56:beat===1?.88:beat===2?.53:.65,charging?1:1+.08*(beat-1),pan);
+    return;
+   }
   }
   if(kind==='impact'){
    if(meta.blocked)kind='blocked';

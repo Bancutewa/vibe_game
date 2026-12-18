@@ -1,18 +1,22 @@
-import {create as createScene} from './arena-scene.js?v=huyetan-1';
+import {create as createScene} from './arena-scene.js?v=depth-1';
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]));
 const {create,missions,motionNames} = window.ArenaCore;
 const advanced = typeof location!=='undefined' && !/(?:[?&])controls=classic(?:&|$)/.test(location.search);
 const signatureButton = advanced ? 'P' : 'K';
-const makeState=(i,training=false)=>create(i,{training,side:true,advanced});
+const makeState=(i,training=false,expedition=advanced)=>create(i,{training,side:true,advanced,expedition});
 ui.stage.dataset.advanced=advanced?'yes':'no';
 const sound = window.ArenaAudio;
 const scene = createScene(ui.arena);
 const two = n => String(n).padStart(2,'0');
 const clip = x => Math.max(0,Math.min(1,x));
+const rounded = (x,step) => Math.round(x*step)/step;
 const setText = (el,text) => { if(el.textContent!==text) el.textContent=text; };
 const display = (el,visible) => { if(el.hidden===visible) el.hidden=!visible; };
-const fill = (el,fraction) => { el.style.transform='scaleX('+clip(fraction).toFixed(3)+')'; };
+const fill = (el,fraction) => {
+  const value='scaleX('+rounded(clip(fraction),1000)+')';
+  if(el.style.transform!==value)el.style.transform=value;
+};
 const icon = (el,symbol) => el.querySelector('use').setAttribute('href','#'+symbol);
 const touchAttack = document.querySelector('[data-action="attack"]');
 const touchSpecial = document.querySelector('[data-action="special"]');
@@ -221,7 +225,7 @@ function title(){
 function start(i,practice=false,hunting=false){
   if(!hunting)huntRun=null;
   if(!practice&&!huntRun){index=i;save()}
-  s=makeState(practice?0:i,practice);
+  s=makeState(practice?0:i,practice,!huntRun&&advanced);
   if(huntRun)huntRun.enter(s.player);
   groundComplete=bonusComplete=false;motionSeq=advancedSeq=-1;display(ui.motionToast,false);display(ui.advancedToast,false);
   lastEffect=0;lastHP=s.player.hp;peak=0;
@@ -258,6 +262,7 @@ const touchHints={
 };
 function hint(){
   if(s.gate!=null)return 'Đi sang phải tới cổng →';
+  if(advanced&&coarse.matches&&s.mission===0)return 'Giữ Chém để nối 4 đòn. Xen U hoặc I mà không cần nhảy.';
   if(advanced&&!coarse.matches){
     const tips={
       0:'Giữ J để nối 4 đòn. Xen U rồi I khi đối thủ còn choáng.',
@@ -420,32 +425,51 @@ function motionHud(p){
   }
   display(ui.motionToast,hint||!!m&&s.clock-m.time<1.23);
 }
+function routeKeys(route,mobile=coarse.matches){
+  if(!route)return '';
+  return route.keys.map(key=>mobile?key.replace('W+','↑ + ').replace('S+','↓ + '):key.replace('+',' + ')).join(' → ');
+}
 function buildAdvancedGuide(){
   const core=window.ArenaCore;
-  if(!advanced||!core.advancedMoves)return;
+  if(!advanced||!core.weaponArts)return;
   const directions=coarse.matches?['','↑ + ','↓ + ']:['','W + ','S + '];
   const variants=['','Up','Down'];
-  const append=(heading,key,names,costs)=>{
-    const card=document.createElement('li'),title=document.createElement('b');
-    title.textContent=heading;card.append(title);
-    for(let d=0;d<3;d++){
-      const row=document.createElement('div'),kbd=document.createElement('kbd'),name=document.createElement('span');
-      kbd.textContent=directions[d]+key;
-      name.textContent=names[d]+(costs?.[d]?' · '+costs[d]+' ML':'');
-      row.append(kbd);row.append(name);card.append(row);
-    }
-    return card;
+  const card=(heading,style)=>{
+    const list=document.createElement('li'),title=document.createElement('b');
+    title.textContent=heading;list.dataset.arts=style;list.append(title);return list;
   };
-  const cards=[['basic','U','Kỹ năng cơ bản'],['mana','I','Phép thuật']].map(([id,key,title])=>{
-    const moves=variants.map(suffix=>core.advancedMoves[id+suffix]);
-    return append(title,key,moves.map(m=>m.name),moves.map(m=>m.cost));
-  });
-  for(const [key,names] of Object.entries(core.fusionNames||{}))cards.push(append(weapons[key].name+' · Phối chiêu','O',names));
+  const addNote=(list,message)=>{
+    const note=document.createElement('p');note.textContent=message;list.append(note);
+  };
+  const controls=card('Bấm hướng cùng nút','notes');
+  addNote(controls,'U miễn phí · I tốn ma lực · O có hồi chiêu riêng cho từng biến thể.');
+  addNote(controls,'Dấu +: giữ hướng rồi bấm chiêu. Thả hướng trước khi bấm chiêu không có hướng.');
+  const chain=card('Nối chiêu không cần nhảy','notes');
+  addNote(chain,'Bấm chiêu kế khi đòn trước đang chạm hoặc đang hồi. Game giữ lệnh để tung ở nhịp nối, không cần chờ Heliac về thế đứng.');
+  addNote(chain,'Dùng J hoặc U trúng mục tiêu để hồi ma lực và tiếp tục tung chưởng.');
+  const cards=[controls,chain];
+  for(const [id,arts] of Object.entries(core.weaponArts)){
+    const list=card(weapons[id].name,id);
+    for(const [kind,key] of [['basic','U'],['mana','I'],['fusion','O']]){
+      for(const [d,suffix] of variants.entries()){
+        const move=arts[kind+suffix],row=document.createElement('div'),kbd=document.createElement('kbd'),name=document.createElement('span');
+        kbd.textContent=directions[d]+key;
+        name.textContent=move.name+(move.cost?' · '+move.cost+' ML':'');
+        row.append(kbd);row.append(name);list.append(row);
+      }
+    }
+    const route=core.weaponRoutes[id];
+    const combo=document.createElement('strong');
+    combo.textContent=route.title+': '+routeKeys(route);
+    list.append(combo);addNote(list,route.tip);cards.push(list);
+  }
   ui.advancedMoves.replaceChildren(...cards);
 }
 function lesson(){
   buildMotionGuide();buildAdvancedGuide();
+  if(advanced)setText(ui.animeTip,'Bộ U, I, O của mỗi vũ khí có chín chiêu riêng. Xem chuỗi mẫu trong Luyện combo hoặc tra theo vũ khí ở trên.');
   display(ui.legacyMovement,!advanced);
+  display(ui.animeTip,advanced);
   display(ui.advancedGuide,advanced);display(ui.jumpAdvanced,advanced);
   display(ui.manaHUD,advanced);display(ui.manaHint,advanced);display(ui.fusionHint,advanced);
   display(ui.basicTouch,advanced);display(ui.manaTouch,advanced);display(ui.fusionTouch,advanced);display(ui.upTouch,advanced);
@@ -475,22 +499,36 @@ function advancedHud(p){
   if(ui.manaValue.textContent!==count){setText(ui.manaValue,count);ui.manaValue.setAttribute('aria-label',count+' trên '+max)}
   fill(ui.manaBar,n/max);
   const meter=ui.manaHUD.dataset;
-  const dry=p.manaDenied>0,buffers=p.advancedCd||{};
-  meter.low=n<20?'yes':'no';
+  const dry=p.manaDenied>0,arts=window.ArenaCore.weaponArts?.[p.weapon];
+  const heldDir=input.down.up?'Up':input.down.back?'Down':'';
+  const needed=arts?.['mana'+heldDir]?.cost??20;
+  const blocked=p.artDenied?.until>s.clock?p.artDenied:null;
+  const cooling=(p.abilityTimers?.[p.weapon+':fusion'+heldDir]||0)>0;
+  meter.low=n<needed?'yes':'no';
+  const readable=(kind,dir)=>(dir==='up'?'↑ + ':dir==='down'?'↓ + ':'')+({attack:'J',basic:'U',mana:'I',fusion:'O'}[kind]||'');
   const m=p.lastAdvancedMove||p.advancedMove;
-  if(m && m.seq!==advancedSeq){
+  if(blocked||dry){
+    setText(ui.moveInput,blocked?readable(blocked.kind,blocked.dir):'I');
+    setText(ui.moveName,blocked?.reason==='cooldown'?'Chiêu đang hồi':'Chưa đủ ma lực');
+    ui.advancedToast.dataset.linked='no';
+    ui.advancedToast.dataset.kind='dry';
+    advancedSeq=-1;
+  }else if(m&&m.seq!==advancedSeq){
     advancedSeq=m.seq;
-    const dir=m.dir==='up'?'↑ + ':m.dir==='down'?'↓ + ':'';
-    setText(ui.moveInput,dir+({attack:'J',basic:'U',mana:'I',fusion:'O'}[m.kind]||''));
+    setText(ui.moveInput,readable(m.kind,m.dir));
     setText(ui.moveName,m.name||'Đã ra đòn');
+    ui.advancedToast.dataset.linked=m.linked?'yes':'no';
     ui.advancedToast.dataset.kind=m.kind;
   }
-  if(dry){setText(ui.moveInput,'I');setText(ui.moveName,'Chưa đủ ma lực');ui.advancedToast.dataset.kind='dry';advancedSeq=-1}
   const age=m?(s.clock-m.time):Infinity;
-  display(ui.advancedToast,(dry||age>=0&&age<.9)&&ui.motionToast.hidden);
-  setText(ui.skill,buffers.basic>0?'Hồi '+buffers.basic.toFixed(1)+' s':'Kỹ năng');
-  ui.manaTouch.dataset.ready=n>=20?'yes':'no';
-  ui.fusionTouch.dataset.ready=buffers.fusion>0?'no':'yes';
+  display(ui.advancedToast,(!!blocked||dry||age>=0&&age<.9)&&ui.motionToast.hidden);
+  const cue=heldDir==='Up'?(coarse.matches?'↑ + ':'W + '):heldDir==='Down'?(coarse.matches?'↓ + ':'S + '):'';
+  setText(ui.basicHint,cue+'U');
+  setText(ui.manaHint.firstElementChild,cue+'I');setText(ui.fusionHint.firstElementChild,cue+'O');
+  setText(ui.skill,arts?.['basic'+heldDir]?.name||'Kỹ năng');
+  ui.manaTouch.dataset.ready=n>=needed?'yes':'no';
+  ui.fusionTouch.dataset.ready=cooling?'no':'yes';
+
 }
 function trainingTips(p){
   const w=weapons[p.weapon],mobile=coarse.matches;
@@ -508,9 +546,9 @@ function trainingTips(p){
     }
   }
   if(advanced){
-    goal='Lò luyện Huyết Ấn';
-    prompt=mobile?'Chém, Chém, U rồi I. Giữ ↑ hoặc kéo xuống để đổi chiêu.':
-      'Thử J, J, U rồi I. Giữ W hoặc S để đổi nhánh.';
+    const route=window.ArenaCore.weaponRoutes[p.weapon];
+    goal=route?.title||'Lò luyện Huyết Ấn';
+    prompt=routeKeys(route,mobile).replace(/^J(?= →)/,attack);
   }
   setText(ui.lessonTitle,goal);
   setText(ui.sequence,prompt);
@@ -523,19 +561,42 @@ function hud(){
   display(ui.boss,!!boss);
   if(boss){setText(ui.bossName,'Cai Lò');fill(ui.bossBar,boss.hp/boss.maxHp)}
   setText(ui.mission,s.training?'Luyện combo':two(s.mission+1)+' · '+missions[s.mission].name);
-  setText(ui.wave,s.training?(advanced?'Địch đã hạ: ':'Bia đã hạ: ')+s.kills:(huntRun?'Ải '+huntRun.round+'/'+huntRun.depth+' · ':'')+'Đợt '+s.wave+' / '+s.waves);
+  const wave='Đợt '+s.wave+' / '+s.waves;
+  setText(ui.wave,s.training?(advanced?'Địch đã hạ: ':'Bia đã hạ: ')+s.kills:(huntRun?'Ải '+huntRun.round+'/'+huntRun.depth+' · ':'')+wave);
+  const expedition=s.expedition&&!s.training;
+  display(ui.packInfo,expedition);
+  if(expedition){
+    const alive=s.enemies.reduce((count,e)=>count+(e.hp>0),0);
+    setText(ui.packInfo,s.gate!=null&&!alive?'Cổng đã mở':!alive&&s.phase==='fight'?'Địch đang tới':
+      (s.packs>1?'Cụm '+s.pack+'/'+s.packs+' · ':'')+(alive?alive+' địch còn lại':'Đã dọn địch'));
+    const state=s.gate!=null&&!alive?'gate':alive?'fight':'ready';
+    if(ui.packInfo.dataset.state!==state)ui.packInfo.dataset.state=state;
+  }
   const bounds=s.bounds;
   display(ui.route,!s.training&&!!bounds);
   if(bounds&&!s.training){
     const routePos=x=>clip((x-bounds.left)/Math.max(.001,bounds.right-bounds.left));
     fill(ui.routeTravel,routePos(p.x));
-    ui.routePlayer.style.left=(100*routePos(p.x)).toFixed(1)+'%';
+    const view=expedition?scene.view:null;
+    display(ui.routeView,!!view);
+    if(view){
+      const begin=routePos(view.left),end=routePos(view.right);
+      const start=rounded(begin*100,10)+'%',width=rounded((end-begin)*100,10)+'%';
+      if(ui.routeView.style.left!==start)ui.routeView.style.left=start;
+      if(ui.routeView.style.width!==width)ui.routeView.style.width=width;
+    }
+    const position=rounded(100*routePos(p.x),10)+'%';
+    if(ui.routePlayer.style.left!==position)ui.routePlayer.style.left=position;
     display(ui.routeGate,Number.isFinite(s.gate));
-    if(Number.isFinite(s.gate))ui.routeGate.style.left=(100*routePos(s.gate)).toFixed(1)+'%';
+    if(Number.isFinite(s.gate)){
+      const gatePos=rounded(100*routePos(s.gate),10)+'%';
+      if(ui.routeGate.style.left!==gatePos)ui.routeGate.style.left=gatePos;
+    }
   }
   setText(ui.hp,p.hp+' / '+p.maxHp);
   fill(ui.hpBar,p.hp/p.maxHp);fill(ui.dashBar,1-p.dashCd/.52);
-  ui.hurt.style.opacity=clip(p.stun/.26).toFixed(2);
+  const hurt=String(rounded(clip(p.stun/.26),100));
+  if(ui.hurt.style.opacity!==hurt)ui.hurt.style.opacity=hurt;
   if(ui.hud.dataset.weapon!==p.weapon){
     ui.hud.dataset.weapon=p.weapon;
     setText(ui.weapon,w.name);
@@ -558,7 +619,7 @@ function hud(){
   if(s.training)trainingTips(p);
   motionHud(p);
   if(advanced)advancedHud(p);
-  setText(ui.rank,p.rank);ui.style.style.setProperty('--rank',ranks[p.rank]);
+  if(ui.rank.textContent!==p.rank){setText(ui.rank,p.rank);ui.style.style.setProperty('--rank',ranks[p.rank]);}
   fill(ui.styleBar,p.style/100);
   setText(ui.hits,p.combo?p.combo+' đòn':'');
   const gate=s.gate!=null&&!s.enemies.some(e=>e.hp>0);

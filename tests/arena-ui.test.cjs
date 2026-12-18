@@ -56,7 +56,7 @@ const context={
   requestAnimationFrame:fn=>frames.push(fn),
   window:{ArenaCore:require('../dist/arena-core.js'),addEventListener,
     ArenaAudio:{start:()=>true,setMode(){},setVolume(){},setMuted(){},setMusicVolume:a=>music=a,setEffectsVolume:a=>effects=a,motion:p=>walk=p.vx,event:kind=>cues.push(kind)}},
-  createScene:()=>({render(s){lastState=s},info:'cpu'})
+  createScene:()=>({render(s){lastState=s},info:'cpu',view:{left:-14,right:13}})
 };
 vm.runInNewContext(read('arena-main.js').replace(/^import .*?;\s*/,''),context);
 function play(seconds){
@@ -200,6 +200,7 @@ assert(!ids.hunt.hidden);
 assert.equal(ids.advancedMoves.children.length,6);
 ids.train.onclick();play(.12);
 assert.equal(lastState.advanced,true);
+assert(ids.packInfo.hidden,'training should not show expedition packs');
 tap('KeyK',.09);assert.equal(lastState.player.jumps,1);
 tap('KeyK',.09);assert.equal(lastState.player.jumps,2);
 const beforeMana=lastState.player.mana;
@@ -210,6 +211,8 @@ assert.equal(ids.moveName.textContent,'Cột thiên hỏa');
 tap('Escape');ids.actions.lastElementChild.onclick();mode('title');
 ids.hunt.onclick();play(.10);
 assert.match(ids.wave.textContent,/Ải 1\/4/);
+assert(ids.packInfo.hidden,'Hunt keeps its existing encounter mode');
+assert(!lastState.expedition);
 key('KeyJ');
 let walking='';
 for(let i=0;i<120*40 && ids.stage.dataset.mode==='fight';i++){
@@ -229,3 +232,14 @@ assert.equal(lastState.player.maxHp,10);
 assert.match(ids.wave.textContent,/Ải 2\/4/);
 assert.equal(checkpoint,null,'hunt selection and progress must not overwrite campaign save');
 console.log('OK: live default UI, K double jump, W+I mana, real first Hunt clear, boon selection and isolated save.');
+
+tap('Escape');ids.actions.lastElementChild.onclick();mode('title');
+ids.go.onclick();play(.25);mode('fight');
+assert(lastState.expedition,'default campaign enables the wide campaign');
+assert(!ids.packInfo.hidden);
+assert.match(ids.packInfo.textContent,/địch còn lại/);
+assert(!ids.route.hidden&&!ids.routeView.hidden);
+assert.equal(ids.routeView.style.left,'4%');
+assert.equal(ids.routeView.style.width,'36%');
+assert.equal(ids.routePlayer.style.left.endsWith('%'),true);
+console.log('OK: expedition HUD reports remaining enemies without changing Training or Hunt.');

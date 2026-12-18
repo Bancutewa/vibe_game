@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b1016">
   <title>Diệt Quỷ: Huyết Ấn</title>
   <meta name="description" content="Hành động anime đi cảnh ngang. Nối combo mặt đất và trên không, đổi bốn vũ khí và tung tuyệt kỹ của Heliac.">
-  <link rel="stylesheet" href="./arena-ui.css?v=huyetan-1">
+  <link rel="stylesheet" href="./arena-ui.css?v=huyetan-6">
   <link rel="preload" as="image" href="./assets/hunter.png?v=side-1">
 </head>
 <body>
@@ -43,7 +43,7 @@
       </div>
     </div>
     <div id="caption"><span><svg><use href="#blade"/></svg> Kiếm</span><i></i><span><svg><use href="#gun"/></svg> Súng</span><i></i><span><svg><use href="#chain"/></svg> Xích</span><i></i><span><svg><use href="#fist"/></svg> Găng</span></div>
-    <div class="menu-foot"><a href="./classic/index.html">Đấu trường 3D</a><a href="./thien-lo.html">Thiên Lô</a><a id="controlLink" href="?controls=classic">Phím cũ</a></div>
+    <div class="menu-foot"><a href="./classic/index.html">Đấu trường 3D</a><a href="./thien-lo.html">Thiên Lô</a><a id="controlLink" href="?controls=classic">Phím cũ</a><a href="./motion-lab.html">Xem hoạt ảnh</a></div>
   </div>
   <div class="toolbar">
     <button id="help">Cách chơi</button>
@@ -53,8 +53,8 @@
   <div id="hud" hidden>
     <div id="hurt"></div>
     <div id="status">
-      <b id="mission"></b><span id="wave"></span>
-      <div id="route" aria-hidden="true" hidden><i id="routeTravel"></i><i id="routeGate" hidden></i><i id="routePlayer"></i></div>
+      <b id="mission"></b><div class="encounter-line"><span id="wave"></span><span id="packInfo" hidden></span></div>
+      <div id="route" aria-hidden="true" hidden><i id="routeTravel"></i><i id="routeView" hidden></i><i id="routeGate" hidden></i><i id="routePlayer"></i></div>
       <div id="boss" hidden><span id="bossName"></span><div class="meter"><i id="bossBar"></i></div></div>
     </div>
     <div id="manaHUD" class="vital" aria-label="Ma lực" hidden>
@@ -173,8 +173,8 @@
           <ul id="motionMoves"></ul>
           <p id="motionMeterNote">Ấn lực tăng khi đánh trúng địch. Tuyệt kỹ K tiêu hao 100 điểm. Trong phòng luyện, ấn lực tự đầy lại.</p>
         </section>
-        <p id="comboTip"></p>
-        <p>Nhảy lên bệ để nhặt than hồng: hồi 1 máu hoặc cộng 8 điểm phong cách nếu đã đầy máu. Dọn hết địch rồi đi sang phải qua cổng.</p>
+        <p id="comboTip"></p><p id="animeTip">Mỗi vũ khí có chiêu U, I, O riêng. Giữ W hoặc S khi bấm chiêu để đổi đòn. Xem chuỗi mẫu trong Luyện combo.</p>
+        <p>Trong chiến dịch, địch có thể vào theo nhiều cụm trong một đợt. Xem thanh đường đi để biết vị trí và cổng. Nhảy lên bệ để nhặt than hồng: hồi 1 máu hoặc cộng 8 điểm phong cách nếu đã đầy máu. Dọn hết địch rồi đi sang phải qua cổng.</p>
       </div>
       <div id="mapButtons" hidden></div>
       <div id="boonButtons" hidden></div>
@@ -188,11 +188,11 @@
       <footer id="actions"></footer>
     </section>
   </div>
-  <noscript>Hãy bật JavaScript để chơi Hầm Than.</noscript>
+  <noscript>Hãy bật JavaScript để chơi Diệt Quỷ: Huyết Ấn.</noscript>
 </main>
-<script src="./arena-core.js?v=huyetan-1"></script>
-<script src="./hunt-run.js?v=huyetan-1"></script>
-<script src="./arena-audio.js?v=huyetan-1"></script>
-<script type="module" src="./arena-main.js?v=huyetan-1"></script>
+<script src="./arena-core.js?v=depth-1"></script>
+<script src="./hunt-run.js?v=huyetan-6"></script>
+<script src="./arena-audio.js?v=huyetan-6"></script>
+<script type="module" src="./arena-main.js?v=depth-1"></script>
 </body>
 </html>

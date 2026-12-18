@@ -4,7 +4,7 @@ const {readFileSync,existsSync}=require('node:fs');
 const {resolve,dirname}=require('node:path');
 const root=resolve(__dirname,'../dist');
 const read=(p)=>readFileSync(resolve(root,p),'utf8');
-for(const page of ['index.html','classic/index.html','thien-lo.html']){
+for(const page of ['index.html','classic/index.html','thien-lo.html','motion-lab.html']){
   const html=read(page), prior=new Set();
   for(const [,id] of html.matchAll(/\bid="([^"]+)"/g)){assert(!prior.has(id),page+' duplicate '+id);prior.add(id)}
   for(const [,ref] of html.matchAll(/\b(?:src|href)="([^"]+)"/g)){

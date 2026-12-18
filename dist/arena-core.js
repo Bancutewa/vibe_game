@@ -11,6 +11,20 @@
     ['Đấu Trường Xỉ','Vệ Sĩ Xỉ Thép','Xử lý địch bay trước khi đối đầu hộ vệ.','arena',['sniper guard moth','shield guard guard','brute sniper']],
     ['Tim Lò','Kẻ nuốt mặt trời','Cai Lò đổi nhịp ở nửa máu. Đợi hiệu lệnh rồi lướt ngang.','heart',['shield moth','boss']]
   ].map(([name,subtitle,hint,theme,waves])=>({name,subtitle,hint,theme,waves:waves.map(w=>w.split(' '))}));
+  // The original arenas remain available to Classic, training and Hunt.
+  // Expedition rooms have two authored packs, except the solo final boss.
+  // Pack order matters: melee pressures up close; ranged threats
+  // are disclosed as a distinct arrival, not spawned directly on the player.
+  const EXPEDITIONS=[
+    ['guard guard guard guard / guard moth guard','guard guard moth guard / guard moth guard shield'],
+    ['guard guard sniper guard / guard moth sniper','guard guard sniper shield / guard guard moth sniper','moth guard guard shield / sniper guard moth guard'],
+    ['moth moth guard guard / moth guard sniper','shield moth guard guard / shield moth moth guard','sniper moth sniper guard / moth shield guard sniper moth'],
+    ['guard shield guard guard / guard guard shield moth','brute guard guard / shield guard moth guard'],
+    ['shield guard moth guard / guard shield sniper','shield guard sniper guard / guard moth guard sniper','sniper moth shield guard / shield moth guard sniper guard'],
+    ['guard shield sniper guard / moth guard moth','moth guard moth shield / guard sniper guard shield guard moth','brute guard guard / moth shield sniper guard'],
+    ['sniper guard moth guard / guard guard shield moth','shield guard guard sniper / shield moth guard guard guard','brute sniper guard guard moth / shield moth guard sniper'],
+    ['shield moth guard guard / shield moth sniper guard','boss']
+  ].map(w=>w.map(group=>group.split(' / ').map(pack=>pack.split(' '))));
   const TYPES={
     guard: {hp:8,speed:2.1,range:1.53},
     moth:  {hp:4,speed:2.3,range:7.8,fly:true,ranged:true},
@@ -19,7 +33,7 @@
     brute: {hp:30,speed:1.85,range:3.0,big:true},
     boss:  {hp:66,speed:2.65,range:3.8,big:true}
   };
-  const EPS=1e-6,STRIDE=22,WEST=12,EAST=14;
+  const EPS=1e-6,STRIDE=22,WEST=12,EAST=14,WARD_STRIDE=34,WARD_WEST=17,WARD_EAST=24;
   const WEAPONS=['sword','gun','chain','fist'];
   // Seconds, world metres, and damage units. No collision is resolved by the
   // renderer. A hit can connect only inside an active window, once per pulse.
@@ -50,6 +64,84 @@
   };
   const fusionNames={sword:['Kiếm ảnh','Kiếm thăng','Kiếm trận'],gun:['Liên thanh','Pháo thăng','Mưa đạn'],
     chain:['Xích kéo','Xích bổng','Vòng xích'],fist:['Song quyền','Thăng quyền','Địa quyền']};
+  // Nine authored arts for each weapon. Direction changes the attack's shape,
+  // beats and body travel, not just its paint or display name.
+  const artSlots=['basic','basicUp','basicDown','mana','manaUp','manaDown','fusion','fusionUp','fusionDown'];
+  const evolve=(id,options={})=>{
+    const d=advancedMoves[id];
+    const e={...d,...options,hitbox:{...d.hitbox}};
+    if(options.reach!=null)e.hitbox.reach=options.reach;
+    if(options.height!=null)e.hitbox.height=options.height;
+    e.hitbox.behind=e.radial?e.hitbox.reach:.35;
+    e.duration=e.startup+e.active+e.recovery;
+    return e;
+  };
+  const weaponArts={
+    sword:{
+      basic:evolve('basic',{name:'Lướt cắt',travel:1.32}),
+      basicUp:evolve('basicUp',{name:'Thăng long'}),
+      basicDown:evolve('basicDown',{name:'Địa chấn'}),
+      mana:evolve('mana',{projectileStyle:'ember',travel:.59}),
+      manaUp:evolve('manaUp',{travel:.38}),manaDown:evolve('manaDown',{travel:-.30}),
+      fusion:evolve('fusion',{name:fusionNames.sword[0]}),
+      fusionUp:evolve('fusionUp',{name:fusionNames.sword[1]}),
+      fusionDown:evolve('fusionDown',{name:fusionNames.sword[2]})
+    },
+    gun:{
+      basic:evolve('basic',{name:'Lùi nòng',startup:.08,active:.105,recovery:.115,cancel:.145,damage:2,travel:-.66,projectileStyle:'needle',beats:[0]}),
+      basicUp:evolve('basicUp',{name:'Tinh hỏa',startup:.085,active:.145,recovery:.135,cancel:.195,damage:2,launch:false,rise:false,travel:-.26,projectileStyle:'rise',beats:[0]}),
+      basicDown:evolve('basicDown',{name:'Trượt đạn',startup:.065,active:.145,recovery:.15,cancel:.178,damage:1,spike:false,radial:false,travel:.95,projectileStyle:'ricochet',beats:[0,.105]}),
+      mana:evolve('mana',{name:'Xuyên tinh',startup:.105,active:.10,recovery:.22,cancel:.205,cost:18,damage:5,breaker:true,travel:-.84,projectileStyle:'pierce',beats:[0]}),
+      manaUp:evolve('manaUp',{name:'Chùm sao',startup:.075,active:.275,recovery:.145,cancel:.29,cost:22,damage:2,launch:false,travel:-.40,projectileStyle:'fan',beats:[0,.088,.176]}),
+      manaDown:evolve('manaDown',{name:'Hỏa châu',startup:.12,active:.24,recovery:.16,cancel:.31,cost:21,damage:3,radial:false,travel:-1.02,projectileStyle:'ricochet',beats:[0,.15]}),
+      fusion:evolve('fusion',{name:fusionNames.gun[0],startup:.06,active:.255,recovery:.14,cancel:.26,damage:2,travel:-.57,projectileStyle:'barrage',beats:[0,.055,.11,.165,.22]}),
+      fusionUp:evolve('fusionUp',{name:fusionNames.gun[1],startup:.13,active:.16,recovery:.22,cancel:.259,damage:4,travel:-.92,projectileStyle:'rise',beats:[0,.11]}),
+      fusionDown:evolve('fusionDown',{name:fusionNames.gun[2],startup:.15,active:.31,recovery:.23,cancel:.43,damage:2,travel:-.22,projectileStyle:'rain',beats:[0,.075,.15,.225,.3]})
+    },
+    chain:{
+      basic:evolve('basic',{name:'Móc hồn',startup:.11,active:.135,recovery:.14,cancel:.20,reach:5.8,damage:2,step:0,pull:true}),
+      basicUp:evolve('basicUp',{name:'Treo xiềng',startup:.11,active:.15,recovery:.175,cancel:.24,reach:4.3,height:4.85,rise:false,step:.25,beats:[0]}),
+      basicDown:evolve('basicDown',{name:'Quét xích',startup:.09,active:.175,recovery:.155,cancel:.22,reach:4.8,height:1.35,damage:2,spike:false,step:0,beats:[0,.11]}),
+      mana:evolve('mana',{name:'Phi xích',startup:.105,active:.235,recovery:.14,cancel:.30,cost:19,damage:2,projectileStyle:'lash',beats:[0,.15],step:0}),
+      manaUp:evolve('manaUp',{name:'Xiềng nguyệt',startup:.135,active:.19,recovery:.15,cancel:.27,cost:23,damage:3,launch:false,projectileStyle:'crest',beats:[0,.12],travel:.38}),
+      manaDown:evolve('manaDown',{name:'Vòng hồi xích',startup:.13,active:.26,recovery:.18,cancel:.35,cost:22,damage:3,radial:false,projectileStyle:'return',beats:[0,.17],travel:-.44}),
+      fusion:evolve('fusion',{name:fusionNames.chain[0],startup:.12,active:.26,recovery:.155,cancel:.32,reach:5.45,damage:2,step:0,pull:true,beats:[0,.12,.21]}),
+      fusionUp:evolve('fusionUp',{name:fusionNames.chain[1],startup:.145,active:.20,recovery:.19,cancel:.30,reach:5.15,height:5.15,damage:4,step:.34,beats:[0,.12]}),
+      fusionDown:evolve('fusionDown',{name:fusionNames.chain[2],startup:.16,active:.265,recovery:.18,cancel:.38,reach:5.25,height:2.1,damage:2,beats:[0,.095,.19]})
+    },
+    fist:{
+      basic:evolve('basic',{name:'Bộ đột quyền',startup:.065,active:.12,recovery:.145,cancel:.166,reach:1.9,damage:2,travel:1.70,beats:[0,.076]}),
+      basicUp:evolve('basicUp',{name:'Hổ thăng',startup:.095,active:.105,recovery:.18,cancel:.19,reach:2.1,height:3.7,damage:4,rise:true,travel:.90}),
+      basicDown:evolve('basicDown',{name:'Chấn cước',startup:.12,active:.13,recovery:.165,cancel:.21,reach:2.6,height:1.55,damage:5,travel:.16}),
+      mana:evolve('mana',{name:'Xung chưởng',startup:.135,active:.12,recovery:.17,cancel:.218,cost:18,damage:4,projectileStyle:'wave',travel:.57,beats:[0]}),
+      manaUp:evolve('manaUp',{name:'Lôi chưởng',startup:.095,active:.18,recovery:.17,cancel:.222,cost:23,damage:3,launch:true,projectileStyle:'upper',travel:.60,beats:[0,.10]}),
+      manaDown:evolve('manaDown',{name:'Địa mạch',startup:.16,active:.225,recovery:.17,cancel:.325,cost:25,damage:2,radial:false,projectileStyle:'quake',travel:.16,beats:[0,.08,.16]}),
+      fusion:evolve('fusion',{name:fusionNames.fist[0],startup:.072,active:.225,recovery:.16,cancel:.27,reach:2.3,damage:2,travel:.91,beats:[0,.09,.18]}),
+      fusionUp:evolve('fusionUp',{name:fusionNames.fist[1],startup:.085,active:.25,recovery:.20,cancel:.31,reach:2.62,height:3.5,damage:3,rise:true,travel:1.08,beats:[0,.10,.20]}),
+      fusionDown:evolve('fusionDown',{name:fusionNames.fist[2],startup:.155,active:.245,recovery:.20,cancel:.34,reach:3.35,height:1.47,damage:3,step:0,beats:[0,.15]})
+    }
+  };
+  const weaponRoutes={
+    sword:{title:'Nhịp chém dẫn chưởng',keys:['J','U','I','O','I'],tip:'Lướt vào tầm kiếm, xen Kiếm ảnh giữa hai loạt Tam hỏa.'},
+    gun:{title:'Liên pháo mặt đất',keys:['S+U','I','O','W+I','U'],tip:'Trượt bắn, xuyên tinh rồi giữ áp lực từ xa.'},
+    chain:{title:'Kéo và quật tầm trung',keys:['U','I','S+I','S+O','W+I'],tip:'Móc địch lại gần, ném xích hồi rồi khóa vòng để nối Xiềng nguyệt.'},
+    fist:{title:'Quyền chưởng liên hoàn',keys:['U','O','I','S+I','I'],tip:'Áp sát, đấm đôi, rồi xen sóng mặt đất giữa hai Xung chưởng.'}
+  };
+  // Projectile paths have gameplay effect: vertical attack cones, ground
+  // pulses, piercing rounds, a returning chain and vertical target rain.
+  const shotsByStyle={
+    needle:{speed:31,steer:.8,radius:.27},rise:{speed:24,lift:9,steer:.36,radius:.43},
+    ricochet:{speed:23,lift:-4,bounce:true,radius:.38,steer:.46},
+    pierce:{speed:37,pass:true,radius:.50,steer:.45},
+    fan:{speed:26,lift:5,spread:4,radius:.36,steer:.63},
+    barrage:{speed:32,spread:4,radius:.33,steer:.76},
+    rain:{speed:0,rain:true,radius:.44},lash:{speed:22,pass:true,radius:.42,steer:.73},
+    crest:{speed:22,lift:6,spread:4,radius:.53,steer:.54},
+    return:{speed:19,returnAfter:.25,radius:.48,pass:true,steer:.50},
+    wave:{speed:17,radius:.68,pass:true,steer:.38},
+    upper:{speed:18,lift:9,radius:.59,steer:.60},
+    quake:{speed:15,low:true,radius:.62,pass:true}
+  };
   const motionNames={
     sword:{quarter:'Nguyệt Trảm',rush:'Ảnh Bộ',reverse:'Lưỡi Gió',signature:'Thiên Kiếm'},
     gun:{quarter:'Tam Tinh',rush:'Trượt Bắn',reverse:'Hỏa Ấn',signature:'Tinh Vân'},
@@ -84,7 +176,7 @@
     [[-6.75,1.85,3.55],[-2.45,3.38,3.2,1],[1.6,4.07,3.2],[6.15,2.16,3.7,1],[10.7,1.04,3.25]],
     [[-7.15,1.22,3.65],[-2.55,2.08,3.35],[1.7,3.97,3.15,1],[6.25,3.42,3.35,1],[10.5,1.6,3.05]]
   ];
-  function routes(mission,waves,training){
+  function routes(mission,waves,training,wide){
     if(training)return [-5,5].map(x=>({x,y:1.32,z:0,width:3.2,ember:false}));
     const layout=[];
     for(let w=0;w<waves;w++){
@@ -96,7 +188,16 @@
                          {x:-1.32,y:2.59,z:0,width:2.15,ember:false});
       for(const [offset,y,width,bonus] of pattern){
         if(!w&&offset<0)continue;
-        layout.push({x:w*STRIDE+offset,y,z:0,width,ember:!!bonus});
+        layout.push({x:w*(wide?WARD_STRIDE:STRIDE)+offset,y,z:0,width,ember:!!bonus});
+      }
+      if(wide){
+        const c=w*WARD_STRIDE;
+        // A second, lower path reaches toward the exit and the next room.
+        // Widths and height changes support ordinary jumps, not only dashes.
+        if(!w)layout.push({x:-14.05,y:1.25,z:0,width:3.5,ember:false});
+        layout.push({x:c+14.8,y:1.58,z:0,width:3.5,ember:false},
+                    {x:c+19.1,y:2.86,z:0,width:3.85,ember:false},
+                    {x:c+22.05,y:1.12,z:0,width:2.85,ember:false});
       }
     }
     return layout;
@@ -110,10 +211,11 @@
   function rank(style){
     return style>=96?'SSS':style>=82?'SS':style>=67?'S':style>=48?'A':style>=30?'B':style>=13?'C':'D';
   }
-  function create(index=0,{training=false,side=true,advanced=false}={}){
-    const s={step,reset,training,side,advanced};
+  function create(index=0,{training=false,side=true,advanced=false,expedition=advanced}={}){
+    const wide=!!(expedition&&side&&advanced&&!training);
+    const s={step,reset,training,side,advanced,expedition:wide};
     let inputs=[],aSeq=0,artState=null,upBuffer=0,downBuffer=0,dropTime=0;
-    let sequence=0,marks=[],hazardAt=Infinity,waveDelay=0,signTime=0,hitStop=0,commands={},lastDown={};
+    let sequence=0,marks=[],hazardAt=Infinity,waveDelay=0,packDelay=0,nextEnemyWindAt=0,signTime=0,hitStop=0,commands={},lastDown={};
     let equip='',queued=[];
     let trail=[],lastDir='',displayUntil=0,pending=null,active=null,fields=[];
     const p={}; s.player=p;
@@ -125,9 +227,9 @@
     function tell(message,duration=1.75){s.notice=message;signTime=duration}
     function reset(i=s.mission){
       i=clip(Number(i)|0,0,missions.length-1);
-      Object.assign(s,{mission:i,clock:0,phase:'fight',wave:0,waves:training?1:missions[i].waves.length,enemies:[],effects:[],projectiles:[],notice:'',kills:0,bestRank:'D',bestStyle:0});
-      s.bounds=side?{left:-WEST,right:EAST+(s.waves-1)*STRIDE}:{left:-8,right:8};
-      s.gate=null;s.platforms=side?routes(i,s.waves,training):[];
+      Object.assign(s,{mission:i,clock:0,phase:'fight',wave:0,waves:training?1:missions[i].waves.length,pack:0,packs:1,enemies:[],effects:[],projectiles:[],notice:'',kills:0,bestRank:'D',bestStyle:0});
+      s.bounds=side?{left:wide?-WARD_WEST:-WEST,right:wide?WARD_EAST+(s.waves-1)*WARD_STRIDE:EAST+(s.waves-1)*STRIDE}:{left:-8,right:8};
+      s.gate=null;s.platforms=side?routes(i,s.waves,training,wide):[];
       Object.assign(p,{
         x:side?-2.5:0,y:0,z:side?0:2.5,yaw:side?Math.PI/2:Math.PI,vx:0,vy:0,vz:0,hp:8,maxHp:8,weapon:'sword',
         grounded:true,ledge:null,drop:0,coyote:0,apex:0,
@@ -140,9 +242,9 @@
         maxMeter:100,meter:training?100:35,meterDenied:0,meterRecovery:0,ward:0
       });
       if(advanced)Object.assign(p,{advancedMove:null,lastAdvancedMove:null,advancedCd:{basic:0,mana:0,fusion:0},
-        mana:100,maxMana:100,boonDamage:1,boonRegen:0,manaDenied:0,jumps:0,abilityTimers:{},airChain:0,airUntil:0});
+        mana:100,maxMana:100,boonDamage:1,boonRegen:0,manaDenied:0,artDenied:null,jumps:0,abilityTimers:{},airChain:0,airUntil:0});
       inputs=[];artState=null;aSeq=0;upBuffer=downBuffer=dropTime=0;
-      commands={};lastDown={};equip='';queued=[];marks=[];waveDelay=0;hitStop=0;signTime=0;
+      commands={};lastDown={};equip='';queued=[];marks=[];waveDelay=0;packDelay=0;nextEnemyWindAt=0;hitStop=0;signTime=0;
       trail=[];lastDir='';displayUntil=0;pending=null;active=null;fields=[];
       hazardAt=['steam','storm','lava'].includes(missions[i].theme)?4.3:Infinity;
       spawnWave();
@@ -155,24 +257,51 @@
     function spawnWave(){
       const i=training?0:s.wave++,list=training?['guard']:missions[s.mission].waves[i];
       if(training){s.wave=1;fields=[];s.projectiles=[]}
-      const center=side?i*STRIDE:0;
-      s.left=center-(side?WEST:8);s.right=center+(side?EAST:8);s.gate=null;
+      const center=side?i*(wide?WARD_STRIDE:STRIDE):0;
+      s.left=center-(side?(wide?WARD_WEST:WEST):8);s.right=center+(side?(wide?WARD_EAST:EAST):8);s.gate=null;
+      s.pack=0;s.packs=wide?EXPEDITIONS[s.mission][i].length:1;
+      if(wide)spawnPack();
+      else placePack(list,center,i,false);
+      tell(training?'Giữ J → Q → tiếp tục giữ J':s.wave===1?missions[s.mission].hint:'Đợt '+s.wave+' / '+s.waves,s.wave===1?3.3:1.5);
+    }
+    function spawnPack(){
+      const i=s.wave-1,pack=s.pack++;
+      placePack(EXPEDITIONS[s.mission][i][pack],i*WARD_STRIDE,i,pack>0);
+      nextEnemyWindAt=Math.max(nextEnemyWindAt,s.clock+.46);
+      if(pack){tell('Quái tiếp viện · Cụm '+s.pack+' / '+s.packs,1.45);}
+    }
+    function placePack(list,center,i,reinforcements){
       // First encounter keeps one target within a short approach of the player.
       const spots=i%2?[[4.6,-2.7],[-4.5,-1],[0,-4.6],[6,2]]:[[-1.05,-.45],[3.65,-3.6],[-4.9,-3.5],[5,3]];
+      const slots=[];
+      if(wide){
+        if(reinforcements){
+          // Choose the side with room, then flank if there is room on both.
+          // Keep 4+ metres from the player to make each new telegraph legible.
+          const back=s.right-p.x>=p.x-s.left?1:-1;
+          for(let j=0;j<list.length;j++)for(const sign of [back,-back]){
+            const offset=(sign===back?4.5:5.25)+2.7*j,x=p.x+sign*offset;
+            if(x>s.left+.5&&x<s.right-.5)slots.push(x);
+          }
+        }else{
+          // Fanned-out arrival, with one approachable enemy at the front.
+          slots.push(...(i?[-4.6,-.35,3.5,7.2,10.7,14.1]:[.06,4.37,7.95,11.6,15.13,18.6]).map(x=>center+x));
+        }
+      }
       for(let j=0;j<list.length;j++){
         const kind=list[j],stats=TYPES[kind],fly=!!stats.fly;
         const [sx,sz]=side?
-          [training?p.x+(p.x>s.right-2?-1.75:1.75):center+(kind==='boss'?1.35:(i?[-2.42,.21,2.88]:[.06,4.37,7.95])[j]),0]:
+          [training?p.x+(p.x>s.right-2?-1.75:1.75):wide&&kind!=='boss'?slots[j]:center+(kind==='boss'?1.35:(i?[-2.42,.21,2.88]:[.06,4.37,7.95])[j]),0]:
           kind==='boss'?[0,-3.5]:training?[p.x,p.z>0?p.z-1.75:p.z+1.75]:s.mission===0&&!i&&!j?[-.65,-.06]:spots[j];
         const x=!side&&!training&&distance({x:sx,z:sz},p)<2.4?(p.x>0?-4:4):sx;
         const y=fly?1.45:0;
         const health=training?(advanced?60:11):stats.hp;
         const e={id:++sequence,x,y,z:sz,yaw:Math.atan2(p.x-x,p.z-sz),vy:0,vx:0,vz:0,
           kind,hp:health,maxHp:health,pose:'idle',poseT:0,inv:0,timer:.68+j*.24,wind:0,
+          arrival:wide?.30+Math.min(.22,j*.045):0,
           mode:'seek',stun:0,flash:0,hover:0,broken:0,air:0,pattern:0,hit:false,angry:false};
         s.enemies.push(e);effect('spawn',e,.57,stats.big?1.6:.81,true);
       }
-      tell(training?'Giữ J → Q → tiếp tục giữ J':s.wave===1?missions[s.mission].hint:'Đợt '+s.wave+' / '+s.waves,s.wave===1?3.3:1.5);
     }
     function nearest(axisX,axisZ,range,preferAir=false){
       let best=null,value=Infinity;
@@ -262,7 +391,7 @@
       // Normal chain variations cannot be farmed by holding down one button.
       const gain=(repeated?(p.sameFamily===1?2.0:p.sameFamily===2?.8:-1.1):7)+(switched?5:0)+(air&&p.sameFamily<2?2.5:0);
       p.style=clip(p.style+gain,0,100);p.lastFamily=a.family;p.swapped=false;
-      p.combo++;p.comboTime=2.6;p.rank=rank(p.style);
+      p.combo++;p.comboTime=wide?2.85:2.6;p.rank=rank(p.style);
       if(p.style>s.bestStyle){s.bestStyle=p.style;s.bestRank=p.rank}
     }
     function hurt(from){
@@ -294,11 +423,11 @@
       const melee=['slash','launch','slam','chain','pull','fist','burst'].includes(kind);
       e.hp=Math.max(0,advanced?Math.round((e.hp-amount)*10)/10:e.hp-amount);e.flash=.10;
       score(attack,air);
-      effect('impact',{...e,y:e.y+(stats.fly?.42:1.0)},.22,amount>=4?.91:.53,false,{power:amount,shattered:armored&&e.broken>0});
-      if(melee)hitStop=Math.max(hitStop,kind==='slam'?.047:amount>=4?.036:.017);
+      effect('impact',{...e,y:e.y+(stats.fly?.42:1.0)},.22,amount>=4?.91:.53,false,{power:amount,finisher:!!attack.finisher,shattered:armored&&e.broken>0,...(attack.artWeapon?{artWeapon:attack.artWeapon}:{}),...(attack.spell?{spell:attack.spell}:{}),...(attack.projectileStyle?{projectileStyle:attack.projectileStyle}:{})});
+      if(melee)hitStop=Math.max(hitStop,wide?(kind==='slam'?.042:amount>=4?.031:.013):(kind==='slam'?.047:amount>=4?.036:.017));
       if(e.hp===0){
         pose(e,'dead',true);s.kills++;e.mode='dead';
-        effect('impact',{...e,y:e.y+.68},.38,stats.big?1.65:1.05,false,{defeat:true});
+        effect('impact',{...e,y:e.y+.68},.38,stats.big?1.65:1.05,false,{defeat:true,...(attack.artWeapon?{artWeapon:attack.artWeapon}:{}),...(attack.spell?{spell:attack.spell}:{}),...(attack.projectileStyle?{projectileStyle:attack.projectileStyle}:{})});
         return true;
       }
       if(!stats.big){
@@ -569,10 +698,38 @@
         kind:'orb',hostile:true,life:3.2,radius:.22});
       effect('shot',{x,y,z,yaw},.22,.49,true);
     }
+    function evolveShot(z,path,dt){
+      z.elapsed+=dt;
+      if(path.rain)return;
+      if(path.low){z.y=z.ground+.32;return}
+      if(path.returnAfter&&z.elapsed>=path.returnAfter){
+        // The outbound blade can catch an opponent again on its way back.
+        if(!z.returning){
+          z.returning=true;z.seen=[];z.source={...nextAttack('art:chain:return'),projectileStyle:'return'};
+          z.yaw+=Math.PI;z.vx*=-1.15;z.vz*=-1.15;
+        }
+        z.vy+=(z.ground+.95-z.y)*5*dt;
+        return;
+      }
+      if(path.steer){
+        const target=s.enemies.find(e=>e.id===z.target&&e.hp>0);
+        if(target&&!path.rain){
+          const d=distance(target,z),cap=target.y+(TYPES[target.kind].fly?.45:.92);
+          const span=Math.max(.04,d/z.speed);
+          // Only the vertical pitch corrects late; the shot cannot reverse
+          // direction to chase a target that dodges behind the hero.
+          const rate=Math.min(1,dt*(d<1.62?88:8+path.steer*17));
+          z.vy+=(clip((cap-z.y)/span,-19,19)-z.vy)*rate;
+        }
+      }
+      if(path.bounce&&z.vy<0&&z.y+z.vy*dt<z.ground+.12){z.y=z.ground+.12;z.vy=3.8}
+    }
     function updateShots(dt){
       for(const z of s.projectiles){
         z.life-=dt;
-        if(!z.hostile&&z.follow){
+        if(!z.hostile&&z.path){
+          const path=z.path;evolveShot(z,path,dt);
+        }else if(!z.hostile&&z.follow){
           const e=s.enemies.find(e=>e.id===z.target&&e.hp>0);
           if(e){
             const d=distance(e,z),span=Math.max(.025,d/27);
@@ -592,7 +749,7 @@
             const d=distance(e,z),stats=TYPES[e.kind];
             if(d>z.radius+(stats.big?.69:.44)||z.y<e.y-.10||z.y>e.y+(stats.fly?1.1:stats.big?2.58:2))continue;
             z.seen.push(e.id);hit(e,z.source,z.damage,z.kind,Math.sin(z.yaw),Math.cos(z.yaw));
-            if(z.kind!=='charged'){z.life=0;break}
+            if(!(z.pass??(z.kind==='charged'))){z.life=0;break}
           }
         }
         if(z.y<-.1||z.x<s.left-.7||z.x>s.right+.7||Math.abs(z.z)>6.8)z.life=0;
@@ -604,10 +761,15 @@
     }
     function updateThreats(dt){
       if(!training&&s.clock>=hazardAt&&s.enemies.some(e=>e.hp>0)){
-        const theme=missions[s.mission].theme;
-        warn(p.x,p.z,theme==='storm'?1.75:1.50,theme==='steam'?1.15:.98);
-        if(theme==='lava')warn(clip(p.x+(p.x>s.right-3?-3:3),s.left+1,s.right-1),side?0:clip(p.z-1.4,-5,5),1.5,1.14);
-        hazardAt=s.clock+(theme==='steam'?5.0:3.7);
+        if(wide&&s.enemies.some(e=>e.hp>0&&e.mode==='wind')){
+          hazardAt=s.clock+.42;
+        }else{
+          const theme=missions[s.mission].theme;
+          warn(p.x,p.z,theme==='storm'?1.75:1.50,theme==='steam'?1.15:.98);
+          if(theme==='lava')warn(clip(p.x+(p.x>s.right-3?-3:3),s.left+1,s.right-1),side?0:clip(p.z-1.4,-5,5),1.5,1.14);
+          hazardAt=s.clock+(theme==='steam'?5.0:3.7);
+          if(wide)nextEnemyWindAt=Math.max(nextEnemyWindAt,s.clock+.36);
+        }
       }
       for(const m of marks){
         if(m.t+EPS<m.life)continue;
@@ -641,14 +803,17 @@
       }
       const dx=p.x-e.x,dz=p.z-e.z,d=Math.max(.01,Math.hypot(dx,dz));
       if(training){pose(e,'idle');if(d>.01)e.yaw=Math.atan2(dx,dz);return}
+      if(wide&&e.arrival>0){e.arrival=Math.max(0,e.arrival-dt);return}
       if(advanced&&e.exposed>0){
         e.exposed=Math.max(0,e.exposed-dt);pose(e,'hurt');return;
       }
       if(e.mode==='seek'){
         if(d>.01)e.yaw=Math.atan2(dx,dz);
         // Never start a volley from beyond the readable part of the lane.
-        if(e.timer<=0&&(!side||d<6.95)&&(d<stats.range||boss&&e.pattern%3===1)){
+        const sameRole=wide&&s.enemies.some(b=>b!==e&&b.hp>0&&!!TYPES[b.kind].ranged===!!stats.ranged&&(b.mode==='wind'||b.mode==='strike'));
+        if(e.timer<=0&&(!wide||!sameRole&&s.clock>=nextEnemyWindAt)&&(!side||d<6.95)&&(d<stats.range||boss&&e.pattern%3===1)){
           e.mode='wind';e.hit=false;
+          if(wide)nextEnemyWindAt=s.clock+(stats.big?.56:.43);
           e.attack=stats.ranged?'shot':boss&&e.pattern%3===1?'fan':stats.big&&e.pattern%2===0?'quake':'rush';
           e.timer=stats.big?(e.angry?.54:.78):stats.ranged?.52:e.kind==='shield'?.66:.52;
           e.wind=e.timer;e.pattern++;pose(e,'wind',true);
@@ -656,7 +821,7 @@
           else if(e.attack==='rush')effect('warning',{x:e.x+Math.sin(e.yaw)*.91,y:.025,z:side?0:e.z+Math.cos(e.yaw)*.91,yaw:e.yaw},e.timer,stats.big?1.48:.97,true);
           else effect('charge',e,e.timer,.7,true);
         }else{
-          const step=stats.ranged?(d>5.3?1:d<2.9?-.54:0):d>1.08?1:0;
+          const step=stats.ranged?(d>5.3?1:d<2.9?-.54:0):d>(sameRole?1.65:1.08)?1:0;
           const speed=stats.speed*(e.angry?1.25:1)*(1+s.mission*.026);
           const drift=!side&&stats.ranged&&d<6.8?(e.id%2===0?.51:-.51):0;
           e.vx=(dx*step+dz*drift)*speed/d;e.vz=(dz*step-dx*drift)*speed/d;
@@ -709,22 +874,28 @@
     }
     function artInput(down,pressed,edge,attack){
       // Keep direction on each physical edge; allow a very small late chord.
-      if(edge('up')){upBuffer=s.clock+.075;downBuffer=0}
-      if(edge('back')){downBuffer=s.clock+.075;upBuffer=0}
+      if(edge('up')){upBuffer=s.clock+(wide?.095:.075);downBuffer=0}
+      if(edge('back')){downBuffer=s.clock+(wide?.095:.075);upBuffer=0}
       const dir=chord(down);
       if(dir!=='neutral')for(const q of inputs){
-        if(q.dir==='neutral'&&s.clock-q.time<.035)q.dir=dir;
+        if(q.dir==='neutral'&&s.clock-q.time<(wide?.049:.035))q.dir=dir;
       }
       const kind=['fusion','mana','basic'].find(k=>edge(k))||(attack?'attack':'');
       if(!kind)return;
       if(kind!=='attack'){trail=[];p.motionFacing=0}
       if(kind!=='attack'||dir!=='neutral')inputs=inputs.filter(q=>q.kind!=='attack');
-      if(inputs.length<3)inputs.push({kind,dir,time:s.clock,until:s.clock+(kind==='attack'?.48:.40)});
+      if(inputs.length<3){
+        // A short queue survives the longest recovery. Keep J responsive,
+        // while intentional U/I/O edges take priority over held normal fire.
+        const special=kind!=='attack';
+        const wait=special?(inputs.length?.87:.60):(wide?.53:.48);
+        inputs.push({kind,dir,time:s.clock,until:s.clock+wait});
+      }
     }
     function artTag(k,n){
       return ({sword:'slash',gun:'shot',fist:'fist',chain:'chain'})[k]+Math.min(3,n);
     }
-    function beginArt(q,dx,dz){
+    function beginArt(q,dx,dz,previous){
       const {kind,dir}=q,k=p.weapon,air=!p.grounded;
       const normal=kind==='attack',neutral=dir==='neutral',fusion=kind==='fusion';
       let stage=1,id;
@@ -734,11 +905,12 @@
         id=(air?'air':'ground')+stage;
       }else if(normal)id=dir==='up'?'launcher':'sweep';
       else id=kind+(dir==='up'?'Up':dir==='down'?'Down':'');
-      const def=advancedMoves[id];
+      const def=weaponArts[k][id]||advancedMoves[id];
       const timer=k+':'+id;
       if(p.mana+EPS<def.cost||p.abilityTimers[timer]>0){
         const reason=p.mana+EPS<def.cost?'mana':'cooldown';
         if(reason==='mana')p.manaDenied=.85;
+        p.artDenied={reason,kind,dir,until:s.clock+.8};
         effect('denied',p,.19,.3,false,{advanced:id,skill:kind,weapon:k,reason});
         return;
       }
@@ -746,30 +918,34 @@
         if(air){p.airChain=stage;p.airUntil=s.clock+.92}
         else{p.chain[k]=stage;p.chainUntil[k]=s.clock+1.3}
       }
-      const projectile=id==='mana'||k==='gun'&&(neutral&&normal||fusion);
+      const projectile=!!def.projectileStyle||k==='gun'&&neutral&&normal;
       const box={...def.hitbox};
-      if(k==='chain'&&(fusion||neutral&&normal))box.reach+=fusion?2.2:1.28;
+      if(k==='chain'&&neutral&&normal)box.reach+=1.28;
       if(k==='fist'&&neutral&&normal)box.reach-=.35;
       if(projectile)box.reach=18;
-      if(fusion&&k==='fist'&&!def.launch)box.reach*=.85;
       if(def.radial)box.behind=box.reach;
-      const target=aim(dx,dz,box.reach+def.step+.32,air);
+      const target=aim(dx,dz,box.reach+Math.max(def.step,def.travel||0)+.32,air);
       const f=Math.sin(p.yaw)<0?-1:1;
-      const name=fusion?fusionNames[k][neutral?0:dir==='up'?1:2]:def.name;
-      const m={id,kind,dir,air,name,weapon:k,seq:++aSeq,time:s.clock,age:0,duration:def.duration,
-        stage,phase:'startup',facing:f,hitbox:box,cancelAt:def.cancel,cost:def.cost};
+      const name=def.name;
+      const link=!!previous&&previous.weapon===k&&previous.id!==id;
+      const travel=def.travel==null?(projectile?0:target?clip(distance(target,p)-1.1,0,def.step):kind==='basic'?def.step:0):
+        def.travel>0&&target?Math.min(def.travel,Math.max(.12,distance(target,p)-.74)):def.travel;
+      const m={id,kind,dir,air,name,weapon:k,variant:k+':'+id,seq:++aSeq,time:s.clock,age:0,duration:def.duration,
+        linked:link,linkDepth:link?(previous.linkDepth||0)+1:0,originX:p.x,travel,projectileStyle:def.projectileStyle||null,
+        beats:def.beats,stage,phase:'startup',startup:def.startup,activeTime:def.active,facing:f,hitbox:box,
+        cancelAt:Math.max(def.cancel,def.startup+def.beats.at(-1)+.002),cost:def.cost};
       const poseStage=normal&&neutral?stage:3;
       const tag=def.launch?'launch':def.spike?'slam':id==='mana'?'charged':
         id==='sweep'?'slash3':id==='manaDown'?'burst':artTag(k,poseStage);
-      const advance=projectile?0:target?clip(distance(target,p)-1.1,0,def.step):kind==='basic'?def.step:0;
-      artState={m,def,origin:p.x,advance,projectile,tag,beat:-1,next:0,hits:new Set()};
+      artState={m,def,origin:p.x,advance:travel,projectile,tag,beat:-1,next:0,hits:new Set()};
       p.advancedMove=p.lastAdvancedMove=m;
+      p.artDenied=null;p.manaDenied=0;
       p.lock=p.attackCd=def.duration;p.mana=Math.max(0,p.mana-def.cost);
       if(def.cooldown)p.abilityTimers[timer]=def.cooldown;
       if(air){p.holdAir=def.spike?0:.11;if(def.spike)p.vy=-15}
       pose(p,tag,true);
       if(!normal){
-        const meta={skill:kind,advanced:id,stage:3,seq:m.seq,beat:0,weapon:k,
+        const meta={skill:kind,advanced:id,stage:3,seq:m.seq,beat:0,weapon:k,projectileStyle:m.projectileStyle,
           motion:fusion?'signature':'reverse',tx:p.x+f*Math.min(box.reach,2),ty:p.y+1,tz:0};
         effect('sigil',p,def.duration,Math.min(4,box.reach),false,meta);
       }
@@ -785,29 +961,37 @@
       const sx=Math.sin(p.yaw),sz=side?0:Math.cos(p.yaw);
       const normal=kind==='attack',fusion=kind==='fusion';
       const visual=def.launch?'launch':def.spike?'slam':id==='sweep'?'slash':
-        id==='manaDown'||fusion&&k==='fist'?'burst':k==='chain'&&fusion&&id==='fusion'?'pull':
+        id==='manaDown'||fusion&&k==='fist'?'burst':def.pull?'pull':
         k==='fist'?'fist':k==='chain'?'chain':'slash';
       if(a.next<def.beats.length&&t+EPS>=def.beats[a.next]){
         a.beat=a.next++;a.hits.clear();
         const last=a.next===def.beats.length;
         const attack=a.attack=nextAttack('art:'+k+':'+id);
+        if(!normal)attack.artWeapon=k;
         attack.restore=normal||kind==='basic'?7:0;
         attack.finisher=last&&(stage===4||stage===3&&m.air||fusion);
         attack.breakGuard=!!def.breaker;
-        if(def.rise){p.vy=8.85;p.holdAir=0;p.grounded=false;p.jumps=Math.max(1,p.jumps)}
+        if(kind==='mana'&&k==='sword')attack.spell=id;
+        if(m.projectileStyle)attack.projectileStyle=m.projectileStyle;
+        if(def.rise&&a.beat===0){p.vy=8.85;p.holdAir=0;p.grounded=false;p.jumps=Math.max(1,p.jumps)}
         const meta={advanced:id,skill:kind,seq:m.seq,beat:a.next,stage:normal&&id!=='sweep'?Math.min(stage,3):3,
           weapon:k,tx:p.x+sx*box.reach,ty:p.y+1,tz:p.z+sz*box.reach};
         if(projectile){
           const target=s.enemies.find(e=>e.id===p.target&&e.hp>0);
-          const charged=fusion||kind==='mana'&&last||stage===4;
-          const rain=fusion&&id==='fusionDown';
-          if(fusion&&def.launch)attack.lift=a.beat===0;
-          const pos={x:rain?(target?.x??p.x)+(a.beat-1)*.65:p.x,
-            y:rain?(target?.y??p.y)+3.7:p.y+1.12+(kind==='mana'?(a.beat-1)*.21:0),z:p.z,yaw:p.yaw};
-          s.projectiles.push({...pos,...meta,id:++sequence,vx:sx*27,vy:0,vz:sz*27,hostile:false,
-            kind:charged?'charged':'shot',life:.77,damage:def.damage,source:attack,target:target?.id,
-            follow:true,radius:charged?.52:.3,seen:[]});
-          effect(charged?'charge':'shot',pos,.25,charged?.98:.63,false,meta);
+          const style=m.projectileStyle, path=shotsByStyle[style];
+          const charged=path?!!path.pass||fusion||def.breaker:fusion||kind==='mana'&&last||stage===4;
+          const rain=!!path?.rain,step=(r)=>r[a.beat%r.length];
+          const pos={x:rain?(target?.x??p.x+sx*5)+step([0,-.42,.39,-.28,.25]):p.x+(path?sx*.28:0),
+            y:rain?(target?.y??p.y)+3.65:p.y+(path?.low ? .32 : style==='ricochet' ? .58 : 1.12)+(style==='ember'?(a.beat-1)*.21:0),z:p.z,yaw:p.yaw};
+          let speed=path?.speed??27,vy=rain?-18:path?.lift||0;
+          if(path?.spread)vy+=path.spread*step([0,1,-1,.6,-.6]);
+          if(def.launch)attack.lift=a.beat===0;
+          const flight=style==='return'?1.24:rain?.42:.87;
+          s.projectiles.push({...pos,...meta,projectileStyle:style,id:++sequence,vx:sx*speed,vy,vz:sz*speed,hostile:false,
+            kind:charged?'charged':'shot',life:path?flight:.77,damage:def.damage,source:attack,target:target?.id,
+            ...(style==='ember'?{castOriginX:p.x}:{}),...(path?{path,speed,elapsed:0,ground:p.y,pass:path.pass??false}:{}),
+            follow:!path,radius:path?.radius??(charged?.52:.3),seen:[]});
+          effect(charged?'charge':'shot',pos,.25,charged?.98:.63,false,{...meta,projectileStyle:style});
         }else effect(visual,p,Math.min(.43,def.duration),box.reach,false,meta);
       }
       if(projectile||!a.attack)return;
@@ -827,7 +1011,7 @@
           e.vx=dir*sx*force;e.vz=dir*sz*force;
         }
         if((id==='manaDown'||id==='fusionDown'&&k==='chain')&&e.kind!=='shield')e.pull={x:p.x+dx*.38,z:p.z+dz*.38,left:.09};
-        if(fusion&&k==='fist'&&!def.launch&&a.next===def.beats.length)e.vx=dir*sx*11;
+        if(fusion&&k==='fist'&&id==='fusionDown'&&a.next===def.beats.length)e.vx=dir*sx*11;
         if(def.launch&&a.beat>0)e.vy=3.65;
       }
     }
@@ -837,9 +1021,9 @@
       const m=p.advancedMove;
       const queued=inputs[0];
       if(m&&m.age+EPS<m.cancelAt||!m&&p.attackCd>0)return;
-      if(queued&&queued.dir==='neutral'&&s.clock-queued.time<.026)return;
+      if(queued&&queued.dir==='neutral'&&s.clock-queued.time<(wide?.033:.026))return;
       const q=inputs.shift()||(down.attack&&s.gate===null&&!down.up&&!down.back?{kind:'attack',dir:'neutral'}:null);
-      if(q){finishArt();beginArt(q,dx,dz)}
+      if(q){finishArt();beginArt(q,dx,dz,m)}
     }
     function vertical(dt,down){
       const prevY=p.y,wasGrounded=p.grounded,slamming=p.slam;
@@ -949,11 +1133,12 @@
       }
       else if(artState){
         const a=artState,t=a.m.age,u=a.def.startup+.03;
-        const speed=a.advance*(Math.min(1,(t+dt)/u)-Math.min(1,t/u))/dt;
+        const slope=x=>{const f=clip(x/u,0,1);return a.def.travel==null?f:f*f*(3-2*f)};
+        const speed=a.advance*(slope(t+dt)-slope(t))/dt;
         p.vx=Math.sin(p.yaw)*speed+dx*1.25;p.vz=side?0:Math.cos(p.yaw)*speed+dz*1.25;
       }
       else{
-        const speed=p.slam?0:p.charging?2.7:p.lock>0?3.6:5.75;
+        const speed=p.slam?0:p.charging?2.7:p.lock>0?3.6:wide?6.35:5.75;
         p.vx=dx*speed;p.vz=dz*speed;
         if(!p.charging&&!p.slam&&p.lock<=0){
           if(length)p.yaw=Math.atan2(dx,dz);
@@ -987,11 +1172,15 @@
       else if(advanced)artInput(down,pressed,edge,attack);
       else if(attack&&queued.length<2)queued.push(s.clock+.72);
       for(const k of ['jump','dash','special']){
-        if(edge(k))commands[k]=k==='special'?.30:.18;
+        if(edge(k))commands[k]=k==='special'?.30:wide?.22:.18;
       }
       if(released.special||(!down.special&&lastDown.special))commands.release=.18;
       lastDown={...down};
-      if(hitStop>0){hitStop=Math.max(0,hitStop-dt);return}
+      if(hitStop>0){
+        if(!wide||hitStop>=dt){hitStop=Math.max(0,hitStop-dt);return}
+        // A tiny contact freeze should never quantize to an extra whole frame.
+        dt-=hitStop;hitStop=0;
+      }
       dt=Math.min(dt,.05);s.clock+=dt;
       signTime-=dt;if(signTime<=0)s.notice='';
       for(const f of s.effects)f.t+=dt;
@@ -1014,6 +1203,18 @@
       if(p.target!==null&&!s.enemies.some(e=>e.hp>0&&e.id===p.target))p.target=null;
       if(s.phase!=='fight')return;
       if(!s.enemies.some(e=>e.hp>0)){
+        if(wide&&s.pack<s.packs){
+          if(!packDelay){
+            packDelay=.56;s.projectiles=[];marks=[];s.effects=s.effects.filter(e=>!e.hostile);fields=[];
+            tell('Có quái tiếp viện!',.67);
+          }
+          packDelay=Math.max(0,packDelay-dt);
+          if(!packDelay){
+            if(p.hp<p.maxHp){p.hp++;effect('ember',p,.45,.92)}
+            spawnPack();hazardAt=Math.max(hazardAt,s.clock+2.4);
+          }
+          return;
+        }
         if(!waveDelay&&s.gate===null){
           waveDelay=side&&!training?.40:.89;s.projectiles=[];marks=[];s.effects=s.effects.filter(e=>!e.hostile);
           if(!training)fields=[];
@@ -1033,7 +1234,7 @@
     }
     return reset(index);
   }
-  const api={missions,create,motionNames,advancedMoves,fusionNames};
+  const api={missions,create,motionNames,advancedMoves,fusionNames,weaponArts,weaponRoutes,artSlots};
   if(root)root.ArenaCore=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:null);

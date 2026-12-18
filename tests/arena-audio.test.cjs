@@ -66,7 +66,8 @@ const audio=window.ArenaAudio,wait=()=>new Promise(r=>setImmediate(r));
    for(const [suffix,pitch] of [['Up',4/3],['Down',2/3]]){
     ctx.currentTime+=.5;
     audio.event('sigil',{weapon,skill,advanced:skill+suffix,motion:skill==='fusion'?'signature':'reverse'});
-    assert.deepEqual(starts.at(-1),[name,pitch]);
+    const spellCue=suffix==='Up'?'anime_charge_pillar':'anime_charge_vortex';
+    assert.deepEqual(starts.at(-1),skill==='mana'?[spellCue,1]:[name,pitch]);
    }
    const energy=cues[name][1]*rms[name]**2;
    assert(energy>prev);prev=energy;
@@ -80,6 +81,17 @@ const audio=window.ArenaAudio,wait=()=>new Promise(r=>setImmediate(r));
  }
  assert.deepEqual(starts.slice(multi).map(x=>x[0]),['rail','rail','rail']);
  await wait();
+ for(const [advanced,family,kind] of [['mana','beam','shot'],['manaUp','pillar','launch'],['manaDown','vortex','burst']]){
+  const start=starts.length;
+  const meta={weapon:'sword',motion:'reverse',skill:'mana',advanced};
+  ctx.currentTime+=.5;audio.event('sigil',{...meta,beat:0});
+  ctx.currentTime+=.11;audio.event(kind,{...meta,beat:1});
+  audio.event(kind,{...meta,beat:1}); // no duplicate pressure spike on one beat
+  ctx.currentTime+=.10;audio.event(kind,{...meta,beat:2});
+  assert.deepEqual(starts.slice(start).map(x=>x[0]),['anime_charge_'+family,'anime_release_'+family,'anime_release_'+family]);
+  assert(starts.at(-1)[1]>starts.at(-2)[1]);
+  await wait();
+ }
  const ix=starts.length;
  for(const [kind,meta] of [['hop',{jumps:1}],['hop',{jumps:2}],['dash',{cancel:true}],
    ['launch',{advanced:'launcher'}],['slash',{advanced:'sweep'}],['impact',{power:5}],
@@ -91,5 +103,5 @@ const audio=window.ArenaAudio,wait=()=>new Promise(r=>setImmediate(r));
  assert(starts.at(-2)[1]<starts.at(-1)[1]);
  audio.setMusicVolume(.7);audio.setEffectsVolume(0);assert.equal(gains[1].value,.53*.7);assert.equal(gains[2].value,0);
  audio.setMuted(true);assert.equal(gains[0].value,0);
- console.log('OK: PCM limits + 8 legacy + 12 skill mappings, jump, cancel, launcher, sweep, contact, denial, beat pitches, warning, rain/draft, channel levels');
+ console.log('OK: PCM limits + 8 legacy + 12 skill mappings, jump, cancel, launcher, sweep, contact, denial, beat pitches, warning, rain/draft, anime casts and channel levels');
 })().catch(e=>{console.error(e);process.exitCode=1});
